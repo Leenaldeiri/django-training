@@ -1,6 +1,8 @@
-from rest_framework import serializers
+import re
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
+from rest_framework import serializers
 from .models import Mutamer
 
 
@@ -16,6 +18,26 @@ class MutamerSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+
+    def validate_date_of_birth(self, value):
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError("Date of birth cannot be in the future.")
+        return value
+
+    def validate_passport_number(self, value):
+        cleaned = (value or "").strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]+", cleaned):
+            raise serializers.ValidationError(
+                "Passport number must contain letters and numbers only."
+            )
+        return cleaned
+
+
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField(required=True, allow_blank=False)
+    password = serializers.CharField(
+        required=True, allow_blank=False, write_only=True
+    )
 
 
 class RegisterSerializer(serializers.ModelSerializer):
