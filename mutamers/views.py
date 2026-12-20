@@ -1,11 +1,13 @@
+
 from django.contrib.auth import authenticate
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.shortcuts import get_object_or_404, render
+
 from rest_framework import status
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -29,22 +31,37 @@ def _is_admin(user):
 
 
 def _get_user_group_queryset(user):
-    qs = UmrahGroup.objects.select_related("created_by").prefetch_related("mutamers")
+    qs = (
+        UmrahGroup.objects
+        .select_related("created_by")
+        .annotate(mutamers_count=Count("mutamers"))
+        .prefetch_related("mutamers")
+    )
+
     if _is_admin(user):
         return qs
+
     return qs.filter(created_by=user)
 
 
 @login_required
 def groups_page(request):
-    groups = _get_user_group_queryset(request.user).order_by("-created_at", "-id")
+    groups = _get_user_group_queryset(request.user).order_by(
+        "-created_at", "-id"
+    )
+
     return render(request, "groups/list.html", {"groups": groups})
 
 
 @login_required
 def group_detail_page(request, pk):
-    group = get_object_or_404(_get_user_group_queryset(request.user), pk=pk)
+    group = get_object_or_404(
+        _get_user_group_queryset(request.user),
+        pk=pk
+    )
+
     mutamers = group.mutamers.all().order_by("id")
+
     return render(
         request,
         "groups/detail.html",
@@ -55,35 +72,59 @@ def group_detail_page(request, pk):
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def mutamer_list(request):
+
     if request.method == "GET":
-        qs = Mutamer.objects.select_related("group").order_by("-created_at", "-id")
+        qs = Mutamer.objects.select_related("group").order_by(
+            "-created_at", "-id"
+        )
 
         search = (request.query_params.get("search") or "").strip()
+
         if search:
             qs = qs.filter(
-                Q(full_name__icontains=search) | Q(passport_number__icontains=search)
+                Q(full_name__icontains=search)
+                | Q(passport_number__icontains=search)
             )
 
-        nationality = (request.query_params.get("nationality") or "").strip()
+        nationality = (
+            request.query_params.get("nationality") or ""
+        ).strip()
+
         if nationality:
             qs = qs.filter(nationality__iexact=nationality)
 
-        group_id = (request.query_params.get("group") or "").strip()
+        group_id = (
+            request.query_params.get("group") or ""
+        ).strip()
+
         if group_id:
             qs = qs.filter(group_id=group_id)
 
         page_number = request.query_params.get("page", 1)
+
         paginator = Paginator(qs, 10)
         page_obj = paginator.get_page(page_number)
 
-        serializer = MutamerSerializer(page_obj.object_list, many=True)
+        serializer = MutamerSerializer(
+            page_obj.object_list,
+            many=True
+        )
+
         return Response(
             {
                 "count": paginator.count,
                 "num_pages": paginator.num_pages,
                 "current_page": page_obj.number,
-                "next": page_obj.next_page_number() if page_obj.has_next() else None,
-                "previous": page_obj.previous_page_number() if page_obj.has_previous() else None,
+                "next": (
+                    page_obj.next_page_number()
+                    if page_obj.has_next()
+                    else None
+                ),
+                "previous": (
+                    page_obj.previous_page_number()
+                    if page_obj.has_previous()
+                    else None
+                ),
                 "results": serializer.data,
             },
             status=status.HTTP_200_OK,
@@ -91,16 +132,27 @@ def mutamer_list(request):
 
     if request.method == "POST":
         serializer = MutamerSerializer(data=request.data)
+
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
 
 @api_view(["GET", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def mutamer_detail(request, pk):
+
     mutamer = Mutamer.objects.filter(pk=pk).first()
+
     if not mutamer:
         return Response(
             {"error": "Mutamer not found."},
@@ -109,52 +161,121 @@ def mutamer_detail(request, pk):
 
     if request.method == "GET":
         serializer = MutamerSerializer(mutamer)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
 
     if request.method == "PUT":
-        serializer = MutamerSerializer(mutamer, data=request.data)
+        serializer = MutamerSerializer(
+            mutamer,
+            data=request.data
+        )
+
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     if request.method == "PATCH":
-        serializer = MutamerSerializer(mutamer, data=request.data, partial=True)
+        serializer = MutamerSerializer(
+            mutamer,
+            data=request.data,
+            partial=True
+        )
+
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     if request.method == "DELETE":
         if not _is_admin(request.user):
             return Response(
-                {"detail": "Only admin users can delete a Mutamer."},
+                {
+                    "detail": (
+                        "Only admin users can delete a Mutamer."
+                    )
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
+
         mutamer.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+
+        return Response(
+            status=status.HTTP_204_NO_CONTENT
+        )
 
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def group_list(request):
+
     if request.method == "GET":
-        groups = _get_user_group_queryset(request.user).order_by("-created_at", "-id")
-        serializer = UmrahGroupSerializer(groups, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        groups = _get_user_group_queryset(
+            request.user
+        ).order_by("-created_at", "-id")
+
+        serializer = UmrahGroupSerializer(
+            groups,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
 
     if request.method == "POST":
-        serializer = UmrahGroupSerializer(data=request.data)
+        serializer = UmrahGroupSerializer(
+            data=request.data
+        )
+
         if serializer.is_valid():
-            serializer.save(created_by=request.user)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            new_group = serializer.save(
+                created_by=request.user
+            )
+
+            group = _get_user_group_queryset(
+                request.user
+            ).get(pk=new_group.pk)
+
+            return Response(
+                UmrahGroupSerializer(group).data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
 
 @api_view(["GET", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def group_detail(request, pk):
-    group = _get_user_group_queryset(request.user).filter(pk=pk).first()
+
+    group = _get_user_group_queryset(
+        request.user
+    ).filter(pk=pk).first()
+
     if not group:
         return Response(
             {"error": "Group not found."},
@@ -163,81 +284,162 @@ def group_detail(request, pk):
 
     if request.method == "GET":
         serializer = UmrahGroupSerializer(group)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
 
     if request.method == "PUT":
-        serializer = UmrahGroupSerializer(group, data=request.data)
+        serializer = UmrahGroupSerializer(
+            group,
+            data=request.data
+        )
+
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     if request.method == "PATCH":
-        serializer = UmrahGroupSerializer(group, data=request.data, partial=True)
+        serializer = UmrahGroupSerializer(
+            group,
+            data=request.data,
+            partial=True
+        )
+
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     if request.method == "DELETE":
         group.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+
+        return Response(
+            status=status.HTTP_204_NO_CONTENT
+        )
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def group_add_mutamer(request, pk):
-    group = _get_user_group_queryset(request.user).filter(pk=pk).first()
+
+    group = _get_user_group_queryset(
+        request.user
+    ).filter(pk=pk).first()
+
     if not group:
-        return Response({"error": "Group not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {"error": "Group not found."},
+            status=status.HTTP_404_NOT_FOUND
+        )
 
     mutamer_id = request.data.get("mutamer_id")
+
     if not mutamer_id:
         return Response(
             {"mutamer_id": "This field is required."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    if getattr(group, "status", None) == "completed":
+    if group.status == "completed":
         return Response(
-            {"detail": "Cannot add Mutamers to a completed group."},
+            {
+                "detail": (
+                    "Cannot add Mutamers to a completed group."
+                )
+            },
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    mutamer = get_object_or_404(Mutamer, pk=mutamer_id)
+    mutamer = get_object_or_404(
+        Mutamer,
+        pk=mutamer_id
+    )
+
     if mutamer.group_id and mutamer.group_id != group.id:
         return Response(
-            {"detail": "Mutamer is already in another group."},
+            {
+                "detail": (
+                    "Mutamer is already in another group."
+                )
+            },
             status=status.HTTP_400_BAD_REQUEST,
         )
 
     mutamer.group = group
     mutamer.save(update_fields=["group"])
+
+    group = _get_user_group_queryset(
+        request.user
+    ).get(pk=pk)
+
     serializer = UmrahGroupSerializer(group)
-    return Response(serializer.data, status=status.HTTP_200_OK)
+
+    return Response(
+        serializer.data,
+        status=status.HTTP_200_OK
+    )
 
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def group_remove_mutamer(request, pk):
-    group = _get_user_group_queryset(request.user).filter(pk=pk).first()
+
+    group = _get_user_group_queryset(
+        request.user
+    ).filter(pk=pk).first()
+
     if not group:
-        return Response({"error": "Group not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            {"error": "Group not found."},
+            status=status.HTTP_404_NOT_FOUND
+        )
 
     mutamer_id = request.data.get("mutamer_id")
+
     if not mutamer_id:
         return Response(
             {"mutamer_id": "This field is required."},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    mutamer = get_object_or_404(Mutamer, pk=mutamer_id)
+    mutamer = get_object_or_404(
+        Mutamer,
+        pk=mutamer_id
+    )
+
     if mutamer.group_id == group.id:
         mutamer.group = None
         mutamer.save(update_fields=["group"])
 
+    group = _get_user_group_queryset(
+        request.user
+    ).get(pk=pk)
+
     serializer = UmrahGroupSerializer(group)
-    return Response(serializer.data, status=status.HTTP_200_OK)
+
+    return Response(
+        serializer.data,
+        status=status.HTTP_200_OK
+    )
 
 
 class RegisterView(APIView):
@@ -246,9 +448,14 @@ class RegisterView(APIView):
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
+
         if serializer.is_valid():
             user = serializer.save()
-            token, _ = Token.objects.get_or_create(user=user)
+
+            token, _ = Token.objects.get_or_create(
+                user=user
+            )
+
             return Response(
                 {
                     "message": "Registered successfully",
@@ -261,7 +468,11 @@ class RegisterView(APIView):
                 },
                 status=status.HTTP_201_CREATED,
             )
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
 
 class LoginView(APIView):
@@ -271,28 +482,46 @@ class LoginView(APIView):
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
+
         if not serializer.is_valid():
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         username = serializer.validated_data["username"]
         password = serializer.validated_data["password"]
 
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
         if user is None:
             return Response(
                 {"detail": "Invalid credentials"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        token, _ = Token.objects.get_or_create(user=user)
-        return Response({"token": token.key}, status=status.HTTP_200_OK)
+        token, _ = Token.objects.get_or_create(
+            user=user
+        )
+
+        return Response(
+            {"token": token.key},
+            status=status.HTTP_200_OK
+        )
 
 
 class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        Token.objects.filter(user=request.user).delete()
+        Token.objects.filter(
+            user=request.user
+        ).delete()
+
         return Response(
             {"message": "Logged out successfully"},
             status=status.HTTP_200_OK,

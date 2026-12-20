@@ -1,8 +1,10 @@
+
 import re
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from rest_framework import serializers
+
 from .models import Mutamer, UmrahGroup
 
 
@@ -22,20 +24,24 @@ class MutamerSerializer(serializers.ModelSerializer):
 
     def validate_date_of_birth(self, value):
         if value and value > timezone.localdate():
-            raise serializers.ValidationError("Date of birth cannot be in the future.")
+            raise serializers.ValidationError(
+                "Date of birth cannot be in the future."
+            )
         return value
 
     def validate_passport_number(self, value):
         cleaned = (value or "").strip().upper()
+
         if not re.fullmatch(r"[A-Z0-9]+", cleaned):
             raise serializers.ValidationError(
                 "Passport number must contain letters and numbers only."
             )
+
         return cleaned
 
 
 class UmrahGroupSerializer(serializers.ModelSerializer):
-    mutamers_count = serializers.IntegerField(source="mutamers.count", read_only=True)
+    mutamers_count = serializers.IntegerField(read_only=True)
     created_by = serializers.ReadOnlyField(source="created_by.username")
     mutamers = MutamerSerializer(many=True, read_only=True)
 
@@ -52,22 +58,41 @@ class UmrahGroupSerializer(serializers.ModelSerializer):
             "mutamers",
             "created_at",
         ]
-        read_only_fields = ["id", "created_by", "created_at"]
+        read_only_fields = [
+            "id",
+            "created_by",
+            "created_at",
+        ]
 
     def validate(self, attrs):
-        departure = attrs.get("departure_date", getattr(self.instance, "departure_date", None))
-        return_date = attrs.get("return_date", getattr(self.instance, "return_date", None))
+        departure = attrs.get(
+            "departure_date",
+            getattr(self.instance, "departure_date", None)
+        )
+
+        return_date = attrs.get(
+            "return_date",
+            getattr(self.instance, "return_date", None)
+        )
+
         if departure and return_date and return_date < departure:
-            raise serializers.ValidationError(
-                {"return_date": "Return date cannot be before departure date."}
-            )
+            raise serializers.ValidationError({
+                "return_date": "Return date cannot be before departure date."
+            })
+
         return attrs
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField(required=True, allow_blank=False)
+    username = serializers.CharField(
+        required=True,
+        allow_blank=False
+    )
+
     password = serializers.CharField(
-        required=True, allow_blank=False, write_only=True
+        required=True,
+        allow_blank=False,
+        write_only=True
     )
 
 
