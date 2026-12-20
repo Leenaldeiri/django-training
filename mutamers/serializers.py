@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Mutamer
+from .models import Mutamer, UmrahGroup
 
 
 class MutamerSerializer(serializers.ModelSerializer):
@@ -15,6 +15,7 @@ class MutamerSerializer(serializers.ModelSerializer):
             "passport_number",
             "nationality",
             "date_of_birth",
+            "group",
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
@@ -31,6 +32,34 @@ class MutamerSerializer(serializers.ModelSerializer):
                 "Passport number must contain letters and numbers only."
             )
         return cleaned
+
+
+class UmrahGroupSerializer(serializers.ModelSerializer):
+    mutamers_count = serializers.IntegerField(source="mutamers.count", read_only=True)
+    created_by = serializers.ReadOnlyField(source="created_by.username")
+
+    class Meta:
+        model = UmrahGroup
+        fields = [
+            "id",
+            "name",
+            "departure_date",
+            "return_date",
+            "status",
+            "created_by",
+            "mutamers_count",
+            "created_at",
+        ]
+        read_only_fields = ["id", "created_by", "created_at"]
+
+    def validate(self, attrs):
+        departure = attrs.get("departure_date", getattr(self.instance, "departure_date", None))
+        return_date = attrs.get("return_date", getattr(self.instance, "return_date", None))
+        if departure and return_date and return_date < departure:
+            raise serializers.ValidationError(
+                {"return_date": "Return date cannot be before departure date."}
+            )
+        return attrs
 
 
 class LoginSerializer(serializers.Serializer):
