@@ -1,53 +1,144 @@
 
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Umrah Groups</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
-    th { background: #f4f4f4; }
-    .top { display: flex; justify-content: space-between; align-items: center; }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: left;
+    }
+
+    th {
+      background: #f4f4f4;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-form {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-form input,
+    .filter-form select {
+      padding: 7px;
+    }
+
+    .results-count {
+      margin-top: 20px;
+    }
+
+    .error {
+      color: #b00020;
+      background: #fce8e8;
+      border: 1px solid #e5a5a5;
+      padding: 10px;
+      margin-top: 15px;
+    }
   </style>
 </head>
 <body>
   <div class="top">
     <h2>Umrah Groups</h2>
+
     <form method="post" action="{% url 'logout-page' %}">
       {% csrf_token %}
       <button type="submit">Logout</button>
     </form>
   </div>
 
-  {% if groups %}
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Departure Date</th>
-          <th>Return Date</th>
-          <th>Status</th>
-          <th>Mutamers Count</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for group in groups %}
-          <tr>
-            <td><a href="{% url 'group-detail-page' group.pk %}">{{ group.name }}</a></td>
-            <td>{{ group.departure_date }}</td>
-            <td>{{ group.return_date }}</td>
-            <td>{{ group.status }}</td>
-            <td>{{ group.mutamers_count }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <form method="get" class="filter-form">
+    <label for="status">Filter by status:</label>
+
+    <select name="status" id="status">
+      <option value="" {% if selected_status == "" %}selected{% endif %}>
+        All
+      </option>
+
+      <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>
+        Draft
+      </option>
+
+      <option value="active" {% if selected_status == "active" %}selected{% endif %}>
+        Active
+      </option>
+
+      <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>
+        Completed
+      </option>
+    </select>
+
+    <input
+      type="text"
+      name="search"
+      placeholder="Search by group name"
+      value="{{ selected_search }}"
+    >
+
+    <button type="submit">Filter</button>
+  </form>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
   {% else %}
-    <p>No groups found.</p>
+    <p class="results-count">
+      Showing {{ results_count }} group{{ results_count|pluralize }}
+    </p>
+
+    {% if groups %}
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Departure Date</th>
+            <th>Return Date</th>
+            <th>Status</th>
+            <th>Mutamers Count</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for group in groups %}
+            <tr>
+              <td>
+                <a href="{% url 'group-detail-page' group.pk %}">
+                  {{ group.name }}
+                </a>
+              </td>
+              <td>{{ group.departure_date }}</td>
+              <td>{{ group.return_date }}</td>
+              <td>{{ group.status }}</td>
+              <td>{{ group.mutamers_count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>No groups match your filters.</p>
+    {% endif %}
   {% endif %}
 </body>
 </html>
-```

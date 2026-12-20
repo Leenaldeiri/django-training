@@ -46,13 +46,71 @@ def _get_user_group_queryset(user):
     return qs.filter(created_by=user)
 
 
+def _filter_groups(queryset, status_value="", search_value=""):
+    allowed_statuses = ["draft", "active", "completed"]
+
+    if status_value and status_value not in allowed_statuses:
+        return None, (
+            "Invalid status. Allowed values are: "
+            "draft, active, completed."
+        )
+
+    if status_value:
+        queryset = queryset.filter(status=status_value)
+
+    if search_value:
+        queryset = queryset.filter(name__icontains=search_value)
+
+    return queryset, None
+
+
 @login_required
 def groups_page(request):
-    groups = _get_user_group_queryset(request.user).order_by(
-        "-created_at", "-id"
+    groups = _get_user_group_queryset(request.user)
+
+    selected_status = (
+        request.GET.get("status") or ""
+    ).strip()
+
+    selected_search = (
+        request.GET.get("search") or ""
+    ).strip()
+
+    groups, error = _filter_groups(
+        groups,
+        selected_status,
+        selected_search
     )
 
-    return render(request, "groups/list.html", {"groups": groups})
+    if error:
+        return render(
+            request,
+            "groups/list.html",
+            {
+                "groups": [],
+                "selected_status": selected_status,
+                "selected_search": selected_search,
+                "results_count": 0,
+                "error": error,
+            },
+            status=400,
+        )
+
+    groups = groups.order_by("departure_date", "id")
+
+    results_count = groups.count()
+
+    return render(
+        request,
+        "groups/list.html",
+        {
+            "groups": groups,
+            "selected_status": selected_status,
+            "selected_search": selected_search,
+            "results_count": results_count,
+            "error": None,
+        },
+    )
 
 
 @login_required
@@ -247,9 +305,29 @@ def mutamer_detail(request, pk):
 def group_list(request):
 
     if request.method == "GET":
-        groups = _get_user_group_queryset(
-            request.user
-        ).order_by("-created_at", "-id")
+        groups = _get_user_group_queryset(request.user)
+
+        selected_status = (
+            request.query_params.get("status") or ""
+        ).strip()
+
+        selected_search = (
+            request.query_params.get("search") or ""
+        ).strip()
+
+        groups, error = _filter_groups(
+            groups,
+            selected_status,
+            selected_search
+        )
+
+        if error:
+            return Response(
+                {"status": error},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        groups = groups.order_by("departure_date", "id")
 
         serializer = UmrahGroupListSerializer(
             groups,
