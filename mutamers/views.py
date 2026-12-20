@@ -1,5 +1,4 @@
 
-
 from django.contrib.auth import authenticate
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -21,6 +20,7 @@ from .serializers import (
     MutamerIDSerializer,
     RegisterSerializer,
     UmrahGroupSerializer,
+    UmrahGroupListSerializer,
 )
 
 
@@ -251,7 +251,7 @@ def group_list(request):
             request.user
         ).order_by("-created_at", "-id")
 
-        serializer = UmrahGroupSerializer(
+        serializer = UmrahGroupListSerializer(
             groups,
             many=True
         )
