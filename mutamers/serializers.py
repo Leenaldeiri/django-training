@@ -1,10 +1,19 @@
-from rest_framework import serializers
+
+
+
+import re
+
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
-from .models import Mutamer
+from django.utils import timezone
+
+from rest_framework import serializers
+
+from .models import Mutamer, UmrahGroup
 
 
 class MutamerSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = Mutamer
         fields = [
@@ -13,9 +22,128 @@ class MutamerSerializer(serializers.ModelSerializer):
             "passport_number",
             "nationality",
             "date_of_birth",
+            "group",
             "created_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "created_at", "group"]
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and "passport_number" in data:
+            data = data.copy()
+            passport = data["passport_number"]
+
+            if isinstance(passport, str):
+                data["passport_number"] = passport.strip().upper()
+
+        return super().to_internal_value(data)
+
+    def validate_date_of_birth(self, value):
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError(
+                "Date of birth cannot be in the future."
+            )
+
+        return value
+
+    def validate_passport_number(self, value):
+        cleaned = (value or "").strip().upper()
+
+        if not re.fullmatch(r"[A-Z0-9]+", cleaned):
+            raise serializers.ValidationError(
+                "Passport number must contain letters and numbers only."
+            )
+
+        existing = Mutamer.objects.filter(
+            passport_number__iexact=cleaned
+        )
+
+        if self.instance:
+            existing = existing.exclude(pk=self.instance.pk)
+
+        if existing.exists():
+            raise serializers.ValidationError(
+                "A Mutamer with this passport number already exists."
+            )
+
+        return cleaned
+
+
+class UmrahGroupSerializer(serializers.ModelSerializer):
+    mutamers_count = serializers.IntegerField(read_only=True)
+    created_by = serializers.ReadOnlyField(source="created_by.username")
+    mutamers = MutamerSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = UmrahGroup
+        fields = [
+            "id",
+            "name",
+            "departure_date",
+            "return_date",
+            "status",
+            "created_by",
+            "mutamers_count",
+            "mutamers",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "created_by",
+            "created_at",
+        ]
+
+    def validate(self, attrs):
+        departure = attrs.get(
+            "departure_date",
+            getattr(self.instance, "departure_date", None)
+        )
+
+        return_date = attrs.get(
+            "return_date",
+            getattr(self.instance, "return_date", None)
+        )
+
+        if departure and return_date and return_date < departure:
+            raise serializers.ValidationError({
+                "return_date": "Return date cannot be before departure date."
+            })
+
+        return attrs
+
+
+class UmrahGroupListSerializer(serializers.ModelSerializer):
+    mutamers_count = serializers.IntegerField(read_only=True)
+    created_by = serializers.ReadOnlyField(source="created_by.username")
+
+    class Meta:
+        model = UmrahGroup
+        fields = [
+            "id",
+            "name",
+            "departure_date",
+            "return_date",
+            "status",
+            "created_by",
+            "mutamers_count",
+            "created_at",
+        ]
+
+
+class LoginSerializer(serializers.Serializer):
+    username = serializers.CharField(
+        required=True,
+        allow_blank=False
+    )
+
+    password = serializers.CharField(
+        required=True,
+        allow_blank=False,
+        write_only=True
+    )
+
+
+class MutamerIDSerializer(serializers.Serializer):
+    mutamer_id = serializers.IntegerField(min_value=1)
 
 
 class RegisterSerializer(serializers.ModelSerializer):

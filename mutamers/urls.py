@@ -5,6 +5,10 @@ from . import views
 urlpatterns = [
     path("mutamers/", views.mutamer_list, name="mutamer-list"),
     path("mutamers/<int:pk>/", views.mutamer_detail, name="mutamer-detail"),
+    path("groups/", views.group_list, name="group-list"),
+    path("groups/<int:pk>/", views.group_detail, name="group-detail"),
+    path("groups/<int:pk>/add-mutamer/", views.group_add_mutamer, name="group-add-mutamer"),
+    path("groups/<int:pk>/remove-mutamer/", views.group_remove_mutamer, name="group-remove-mutamer"),
     path("auth/register/", RegisterView.as_view(), name="register"),
     path("auth/login/", LoginView.as_view(), name="login"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
