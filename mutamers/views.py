@@ -1,4 +1,5 @@
 
+
 from django.contrib.auth import authenticate
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -17,6 +18,7 @@ from .models import Mutamer, UmrahGroup
 from .serializers import (
     LoginSerializer,
     MutamerSerializer,
+    MutamerIDSerializer,
     RegisterSerializer,
     UmrahGroupSerializer,
 )
@@ -98,6 +100,22 @@ def mutamer_list(request):
         ).strip()
 
         if group_id:
+            try:
+                group_id = int(group_id)
+
+                if group_id < 1:
+                    raise ValueError
+
+            except (ValueError, TypeError):
+                return Response(
+                    {
+                        "group": (
+                            "Group ID must be a valid positive integer."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             qs = qs.filter(group_id=group_id)
 
         page_number = request.query_params.get("page", 1)
@@ -351,13 +369,15 @@ def group_add_mutamer(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    mutamer_id = request.data.get("mutamer_id")
+    id_serializer = MutamerIDSerializer(data=request.data)
 
-    if not mutamer_id:
+    if not id_serializer.is_valid():
         return Response(
-            {"mutamer_id": "This field is required."},
-            status=status.HTTP_400_BAD_REQUEST,
+            id_serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
         )
+
+    mutamer_id = id_serializer.validated_data["mutamer_id"]
 
     if group.status == "completed":
         return Response(
@@ -413,13 +433,15 @@ def group_remove_mutamer(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    mutamer_id = request.data.get("mutamer_id")
+    id_serializer = MutamerIDSerializer(data=request.data)
 
-    if not mutamer_id:
+    if not id_serializer.is_valid():
         return Response(
-            {"mutamer_id": "This field is required."},
-            status=status.HTTP_400_BAD_REQUEST,
+            id_serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
         )
+
+    mutamer_id = id_serializer.validated_data["mutamer_id"]
 
     mutamer = get_object_or_404(
         Mutamer,

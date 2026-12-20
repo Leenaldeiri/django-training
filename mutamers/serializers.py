@@ -4,11 +4,18 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 
 from .models import Mutamer, UmrahGroup
 
 
 class MutamerSerializer(serializers.ModelSerializer):
+    passport_number = serializers.CharField(
+        validators=[
+            UniqueValidator(queryset=Mutamer.objects.all())
+        ]
+    )
+
     class Meta:
         model = Mutamer
         fields = [
@@ -20,7 +27,14 @@ class MutamerSerializer(serializers.ModelSerializer):
             "group",
             "created_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "created_at", "group"]
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and "passport_number" in data:
+            data = data.copy()
+            data["passport_number"] = data["passport_number"].strip().upper()
+
+        return super().to_internal_value(data)
 
     def validate_date_of_birth(self, value):
         if value and value > timezone.localdate():
@@ -94,6 +108,10 @@ class LoginSerializer(serializers.Serializer):
         allow_blank=False,
         write_only=True
     )
+
+
+class MutamerIDSerializer(serializers.Serializer):
+    mutamer_id = serializers.IntegerField(min_value=1)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
