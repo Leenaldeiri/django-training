@@ -50,11 +50,17 @@
     .results-count {
       margin-top: 20px;
     }
+
+    .error {
+      color: #b00020;
+      background: #fce8e8;
+      border: 1px solid #e5a5a5;
+      padding: 10px;
+      margin-top: 15px;
+    }
   </style>
 </head>
-
 <body>
-
   <div class="top">
     <h2>Umrah Groups</h2>
 
@@ -65,7 +71,6 @@
   </div>
 
   <form method="get" class="filter-form">
-
     <label for="status">Filter by status:</label>
 
     <select name="status" id="status">
@@ -94,53 +99,46 @@
     >
 
     <button type="submit">Filter</button>
-
   </form>
 
-  <p class="results-count">
-    Showing {{ results_count }} groups
-  </p>
-
-  {% if groups %}
-
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Departure Date</th>
-          <th>Return Date</th>
-          <th>Status</th>
-          <th>Mutamers Count</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {% for group in groups %}
-          <tr>
-            <td>
-              <a href="{% url 'group-detail-page' group.pk %}">
-                {{ group.name }}
-              </a>
-            </td>
-
-            <td>{{ group.departure_date }}</td>
-            <td>{{ group.return_date }}</td>
-            <td>{{ group.status }}</td>
-            <td>{{ group.mutamers_count }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-
+  {% if error %}
+    <p class="error">{{ error }}</p>
   {% else %}
+    <p class="results-count">
+      Showing {{ results_count }} group{{ results_count|pluralize }}
+    </p>
 
-    {% if selected_status or selected_search %}
-      <p>No groups with this status.</p>
+    {% if groups %}
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Departure Date</th>
+            <th>Return Date</th>
+            <th>Status</th>
+            <th>Mutamers Count</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for group in groups %}
+            <tr>
+              <td>
+                <a href="{% url 'group-detail-page' group.pk %}">
+                  {{ group.name }}
+                </a>
+              </td>
+              <td>{{ group.departure_date }}</td>
+              <td>{{ group.return_date }}</td>
+              <td>{{ group.status }}</td>
+              <td>{{ group.mutamers_count }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     {% else %}
-      <p>No groups found.</p>
+      <p>No groups match your filters.</p>
     {% endif %}
-
   {% endif %}
-
 </body>
 </html>

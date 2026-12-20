@@ -3,7 +3,6 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
-from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 
 from rest_framework import status
@@ -84,7 +83,18 @@ def groups_page(request):
     )
 
     if error:
-        return HttpResponseBadRequest(error)
+        return render(
+            request,
+            "groups/list.html",
+            {
+                "groups": [],
+                "selected_status": selected_status,
+                "selected_search": selected_search,
+                "results_count": 0,
+                "error": error,
+            },
+            status=400,
+        )
 
     groups = groups.order_by("departure_date", "id")
 
@@ -98,6 +108,7 @@ def groups_page(request):
             "selected_status": selected_status,
             "selected_search": selected_search,
             "results_count": results_count,
+            "error": None,
         },
     )
 
