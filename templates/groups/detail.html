@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ group.name }}</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    th { background: #f4f4f4; }
+  </style>
+</head>
+<body>
+  <p><a href="{% url 'groups-page' %}">&larr; Back to Groups</a></p>
+  <h2>{{ group.name }}</h2>
+  <p><strong>Departure:</strong> {{ group.departure_date }} | <strong>Return:</strong> {{ group.return_date }} | <strong>Status:</strong> {{ group.status }}</p>
+
+  <h3>Mutamers</h3>
+  {% if mutamers %}
+    <table>
+      <thead>
+        <tr>
+          <th>Full Name</th>
+          <th>Passport Number</th>
+          <th>Nationality</th>
+          <th>Date of Birth</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mutamers %}
+          <tr>
+            <td>{{ m.full_name }}</td>
+            <td>{{ m.passport_number }}</td>
+            <td>{{ m.nationality }}</td>
+            <td>{{ m.date_of_birth }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>This group has no Mutamers yet.</p>
+  {% endif %}
+</body>
+</html>

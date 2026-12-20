@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Umrah Groups</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    th { background: #f4f4f4; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h2>Umrah Groups</h2>
+    <form method="post" action="{% url 'logout-page' %}">
+      {% csrf_token %}
+      <button type="submit">Logout</button>
+    </form>
+  </div>
+
+  {% if groups %}
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Departure Date</th>
+          <th>Return Date</th>
+          <th>Status</th>
+          <th>Mutamers Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for group in groups %}
+          <tr>
+            <td><a href="{% url 'group-detail-page' group.pk %}">{{ group.name }}</a></td>
+            <td>{{ group.departure_date }}</td>
+            <td>{{ group.return_date }}</td>
+            <td>{{ group.status }}</td>
+            <td>{{ group.mutamers.all|length }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No groups found.</p>
+  {% endif %}
+</body>
+</html>

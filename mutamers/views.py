@@ -1,7 +1,8 @@
 from django.contrib.auth import authenticate
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
@@ -32,6 +33,23 @@ def _get_user_group_queryset(user):
     if _is_admin(user):
         return qs
     return qs.filter(created_by=user)
+
+
+@login_required
+def groups_page(request):
+    groups = _get_user_group_queryset(request.user).order_by("-created_at", "-id")
+    return render(request, "groups/list.html", {"groups": groups})
+
+
+@login_required
+def group_detail_page(request, pk):
+    group = get_object_or_404(_get_user_group_queryset(request.user), pk=pk)
+    mutamers = group.mutamers.all().order_by("id")
+    return render(
+        request,
+        "groups/detail.html",
+        {"group": group, "mutamers": mutamers},
+    )
 
 
 @api_view(["GET", "POST"])
