@@ -1,22 +1,63 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>Umrah Groups</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
-    th { background: #f4f4f4; }
-    .top { display: flex; justify-content: space-between; align-items: center; }
-    .filter-form { margin-top: 20px; }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: left;
+    }
+
+    th {
+      background: #f4f4f4;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-form {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-form input,
+    .filter-form select {
+      padding: 7px;
+    }
+
+    .results-count {
+      margin-top: 20px;
+    }
   </style>
 </head>
+
 <body>
+
   <div class="top">
     <h2>Umrah Groups</h2>
+
     <form method="post" action="{% url 'logout-page' %}">
       {% csrf_token %}
       <button type="submit">Logout</button>
@@ -24,19 +65,44 @@
   </div>
 
   <form method="get" class="filter-form">
+
     <label for="status">Filter by status:</label>
 
     <select name="status" id="status">
-      <option value="" {% if selected_status == "" %}selected{% endif %}>All</option>
-      <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>Draft</option>
-      <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option>
-      <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
+      <option value="" {% if selected_status == "" %}selected{% endif %}>
+        All
+      </option>
+
+      <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>
+        Draft
+      </option>
+
+      <option value="active" {% if selected_status == "active" %}selected{% endif %}>
+        Active
+      </option>
+
+      <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>
+        Completed
+      </option>
     </select>
 
+    <input
+      type="text"
+      name="search"
+      placeholder="Search by group name"
+      value="{{ selected_search }}"
+    >
+
     <button type="submit">Filter</button>
+
   </form>
 
+  <p class="results-count">
+    Showing {{ results_count }} groups
+  </p>
+
   {% if groups %}
+
     <table>
       <thead>
         <tr>
@@ -47,10 +113,16 @@
           <th>Mutamers Count</th>
         </tr>
       </thead>
+
       <tbody>
         {% for group in groups %}
           <tr>
-            <td><a href="{% url 'group-detail-page' group.pk %}">{{ group.name }}</a></td>
+            <td>
+              <a href="{% url 'group-detail-page' group.pk %}">
+                {{ group.name }}
+              </a>
+            </td>
+
             <td>{{ group.departure_date }}</td>
             <td>{{ group.return_date }}</td>
             <td>{{ group.status }}</td>
@@ -59,12 +131,16 @@
         {% endfor %}
       </tbody>
     </table>
+
   {% else %}
-    {% if selected_status %}
+
+    {% if selected_status or selected_search %}
       <p>No groups with this status.</p>
     {% else %}
       <p>No groups found.</p>
     {% endif %}
+
   {% endif %}
+
 </body>
 </html>

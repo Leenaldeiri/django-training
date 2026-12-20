@@ -47,19 +47,22 @@ def _get_user_group_queryset(user):
     return qs.filter(created_by=user)
 
 
-def _filter_groups_by_status(queryset, status_value):
+def _filter_groups(queryset, status_value="", search_value=""):
     allowed_statuses = ["draft", "active", "completed"]
 
-    if not status_value:
-        return queryset, None
-
-    if status_value not in allowed_statuses:
+    if status_value and status_value not in allowed_statuses:
         return None, (
             "Invalid status. Allowed values are: "
             "draft, active, completed."
         )
 
-    return queryset.filter(status=status_value), None
+    if status_value:
+        queryset = queryset.filter(status=status_value)
+
+    if search_value:
+        queryset = queryset.filter(name__icontains=search_value)
+
+    return queryset, None
 
 
 @login_required
@@ -70,15 +73,22 @@ def groups_page(request):
         request.GET.get("status") or ""
     ).strip()
 
-    groups, error = _filter_groups_by_status(
+    selected_search = (
+        request.GET.get("search") or ""
+    ).strip()
+
+    groups, error = _filter_groups(
         groups,
-        selected_status
+        selected_status,
+        selected_search
     )
 
     if error:
         return HttpResponseBadRequest(error)
 
-    groups = groups.order_by("-created_at", "-id")
+    groups = groups.order_by("departure_date", "id")
+
+    results_count = groups.count()
 
     return render(
         request,
@@ -86,6 +96,8 @@ def groups_page(request):
         {
             "groups": groups,
             "selected_status": selected_status,
+            "selected_search": selected_search,
+            "results_count": results_count,
         },
     )
 
@@ -288,9 +300,14 @@ def group_list(request):
             request.query_params.get("status") or ""
         ).strip()
 
-        groups, error = _filter_groups_by_status(
+        selected_search = (
+            request.query_params.get("search") or ""
+        ).strip()
+
+        groups, error = _filter_groups(
             groups,
-            selected_status
+            selected_status,
+            selected_search
         )
 
         if error:
@@ -299,7 +316,7 @@ def group_list(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        groups = groups.order_by("-created_at", "-id")
+        groups = groups.order_by("departure_date", "id")
 
         serializer = UmrahGroupListSerializer(
             groups,
