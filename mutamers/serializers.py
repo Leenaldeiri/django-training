@@ -37,6 +37,7 @@ class MutamerSerializer(serializers.ModelSerializer):
 class UmrahGroupSerializer(serializers.ModelSerializer):
     mutamers_count = serializers.IntegerField(source="mutamers.count", read_only=True)
     created_by = serializers.ReadOnlyField(source="created_by.username")
+    mutamers = MutamerSerializer(many=True, read_only=True)
 
     class Meta:
         model = UmrahGroup
@@ -48,6 +49,7 @@ class UmrahGroupSerializer(serializers.ModelSerializer):
             "status",
             "created_by",
             "mutamers_count",
+            "mutamers",
             "created_at",
         ]
         read_only_fields = ["id", "created_by", "created_at"]

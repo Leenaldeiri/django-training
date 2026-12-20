@@ -1,10 +1,13 @@
 from django.contrib.auth import authenticate
-from django.shortcuts import render
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from .models import Mutamer, UmrahGroup
@@ -16,13 +19,57 @@ from .serializers import (
 )
 
 
+class LoginRateThrottle(AnonRateThrottle):
+    scope = "login"
+
+
+def _is_admin(user):
+    return bool(user and (user.is_staff or user.is_superuser))
+
+
+def _get_user_group_queryset(user):
+    qs = UmrahGroup.objects.select_related("created_by").prefetch_related("mutamers")
+    if _is_admin(user):
+        return qs
+    return qs.filter(created_by=user)
+
+
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def mutamer_list(request):
     if request.method == "GET":
-        mutamers = Mutamer.objects.select_related("group").all()
-        serializer = MutamerSerializer(mutamers, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        qs = Mutamer.objects.select_related("group").order_by("-created_at", "-id")
+
+        search = (request.query_params.get("search") or "").strip()
+        if search:
+            qs = qs.filter(
+                Q(full_name__icontains=search) | Q(passport_number__icontains=search)
+            )
+
+        nationality = (request.query_params.get("nationality") or "").strip()
+        if nationality:
+            qs = qs.filter(nationality__iexact=nationality)
+
+        group_id = (request.query_params.get("group") or "").strip()
+        if group_id:
+            qs = qs.filter(group_id=group_id)
+
+        page_number = request.query_params.get("page", 1)
+        paginator = Paginator(qs, 10)
+        page_obj = paginator.get_page(page_number)
+
+        serializer = MutamerSerializer(page_obj.object_list, many=True)
+        return Response(
+            {
+                "count": paginator.count,
+                "num_pages": paginator.num_pages,
+                "current_page": page_obj.number,
+                "next": page_obj.next_page_number() if page_obj.has_next() else None,
+                "previous": page_obj.previous_page_number() if page_obj.has_previous() else None,
+                "results": serializer.data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     if request.method == "POST":
         serializer = MutamerSerializer(data=request.data)
@@ -61,6 +108,11 @@ def mutamer_detail(request, pk):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     if request.method == "DELETE":
+        if not _is_admin(request.user):
+            return Response(
+                {"detail": "Only admin users can delete a Mutamer."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         mutamer.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -69,7 +121,7 @@ def mutamer_detail(request, pk):
 @permission_classes([IsAuthenticated])
 def group_list(request):
     if request.method == "GET":
-        groups = UmrahGroup.objects.select_related("created_by").all()
+        groups = _get_user_group_queryset(request.user).order_by("-created_at", "-id")
         serializer = UmrahGroupSerializer(groups, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -84,7 +136,7 @@ def group_list(request):
 @api_view(["GET", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def group_detail(request, pk):
-    group = UmrahGroup.objects.filter(pk=pk).first()
+    group = _get_user_group_queryset(request.user).filter(pk=pk).first()
     if not group:
         return Response(
             {"error": "Group not found."},
@@ -114,6 +166,62 @@ def group_detail(request, pk):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def group_add_mutamer(request, pk):
+    group = _get_user_group_queryset(request.user).filter(pk=pk).first()
+    if not group:
+        return Response({"error": "Group not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    mutamer_id = request.data.get("mutamer_id")
+    if not mutamer_id:
+        return Response(
+            {"mutamer_id": "This field is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if getattr(group, "status", None) == "completed":
+        return Response(
+            {"detail": "Cannot add Mutamers to a completed group."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    mutamer = get_object_or_404(Mutamer, pk=mutamer_id)
+    if mutamer.group_id and mutamer.group_id != group.id:
+        return Response(
+            {"detail": "Mutamer is already in another group."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    mutamer.group = group
+    mutamer.save(update_fields=["group"])
+    serializer = UmrahGroupSerializer(group)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def group_remove_mutamer(request, pk):
+    group = _get_user_group_queryset(request.user).filter(pk=pk).first()
+    if not group:
+        return Response({"error": "Group not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    mutamer_id = request.data.get("mutamer_id")
+    if not mutamer_id:
+        return Response(
+            {"mutamer_id": "This field is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    mutamer = get_object_or_404(Mutamer, pk=mutamer_id)
+    if mutamer.group_id == group.id:
+        mutamer.group = None
+        mutamer.save(update_fields=["group"])
+
+    serializer = UmrahGroupSerializer(group)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 class RegisterView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -141,6 +249,7 @@ class RegisterView(APIView):
 class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
