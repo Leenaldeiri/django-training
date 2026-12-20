@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 
 from rest_framework import status
@@ -46,13 +47,47 @@ def _get_user_group_queryset(user):
     return qs.filter(created_by=user)
 
 
+def _filter_groups_by_status(queryset, status_value):
+    allowed_statuses = ["draft", "active", "completed"]
+
+    if not status_value:
+        return queryset, None
+
+    if status_value not in allowed_statuses:
+        return None, (
+            "Invalid status. Allowed values are: "
+            "draft, active, completed."
+        )
+
+    return queryset.filter(status=status_value), None
+
+
 @login_required
 def groups_page(request):
-    groups = _get_user_group_queryset(request.user).order_by(
-        "-created_at", "-id"
+    groups = _get_user_group_queryset(request.user)
+
+    selected_status = (
+        request.GET.get("status") or ""
+    ).strip()
+
+    groups, error = _filter_groups_by_status(
+        groups,
+        selected_status
     )
 
-    return render(request, "groups/list.html", {"groups": groups})
+    if error:
+        return HttpResponseBadRequest(error)
+
+    groups = groups.order_by("-created_at", "-id")
+
+    return render(
+        request,
+        "groups/list.html",
+        {
+            "groups": groups,
+            "selected_status": selected_status,
+        },
+    )
 
 
 @login_required
@@ -247,9 +282,24 @@ def mutamer_detail(request, pk):
 def group_list(request):
 
     if request.method == "GET":
-        groups = _get_user_group_queryset(
-            request.user
-        ).order_by("-created_at", "-id")
+        groups = _get_user_group_queryset(request.user)
+
+        selected_status = (
+            request.query_params.get("status") or ""
+        ).strip()
+
+        groups, error = _filter_groups_by_status(
+            groups,
+            selected_status
+        )
+
+        if error:
+            return Response(
+                {"status": error},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        groups = groups.order_by("-created_at", "-id")
 
         serializer = UmrahGroupListSerializer(
             groups,

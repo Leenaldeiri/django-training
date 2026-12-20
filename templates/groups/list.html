@@ -1,5 +1,5 @@
 
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,6 +11,7 @@
     th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
     th { background: #f4f4f4; }
     .top { display: flex; justify-content: space-between; align-items: center; }
+    .filter-form { margin-top: 20px; }
   </style>
 </head>
 <body>
@@ -21,6 +22,19 @@
       <button type="submit">Logout</button>
     </form>
   </div>
+
+  <form method="get" class="filter-form">
+    <label for="status">Filter by status:</label>
+
+    <select name="status" id="status">
+      <option value="" {% if selected_status == "" %}selected{% endif %}>All</option>
+      <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>Draft</option>
+      <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option>
+      <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
+    </select>
+
+    <button type="submit">Filter</button>
+  </form>
 
   {% if groups %}
     <table>
@@ -46,8 +60,11 @@
       </tbody>
     </table>
   {% else %}
-    <p>No groups found.</p>
+    {% if selected_status %}
+      <p>No groups with this status.</p>
+    {% else %}
+      <p>No groups found.</p>
+    {% endif %}
   {% endif %}
 </body>
 </html>
-```
