@@ -1,5 +1,16 @@
 
 /* General page layout */
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
 body {
     font-family: Arial, sans-serif;
     background-color: #f5f7fb;
@@ -9,6 +20,7 @@ body {
 }
 
 .page-container {
+    width: 100%;
     max-width: 1100px;
     margin: 35px auto;
     padding: 0 20px;
@@ -25,6 +37,13 @@ body {
 }
 
 /* Tables */
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
@@ -37,6 +56,11 @@ td {
     padding: 10px;
     text-align: left;
     vertical-align: middle;
+}
+
+/* Keep detailed tables wide enough to scroll inside their container */
+.table-responsive table {
+    min-width: 700px;
 }
 
 th {
@@ -110,6 +134,7 @@ th {
 
 /* Login page */
 .login-container {
+    width: 100%;
     max-width: 420px;
     margin: 60px auto;
     padding: 0 20px;
@@ -127,4 +152,55 @@ th {
     border-radius: 10px;
     padding: 24px;
     margin-bottom: 24px;
+}
+
+/* Responsive design */
+@media (max-width: 576px) {
+
+    .page-container {
+        margin: 20px auto;
+        padding: 0 12px;
+    }
+
+    .content-card {
+        padding: 16px;
+    }
+
+    .top {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .filter-form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .filter-form > * {
+        width: 100% !important;
+    }
+
+    .login-container {
+        margin: 30px auto;
+        padding: 0 12px;
+    }
+
+    .navbar .container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    h2 {
+        font-size: 1.4rem;
+    }
+
+    h3 {
+        font-size: 1.2rem;
+    }
+
+    .passport-preview {
+        width: 85px;
+        height: 60px;
+    }
 }
