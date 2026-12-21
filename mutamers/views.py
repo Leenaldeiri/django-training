@@ -1,5 +1,6 @@
 
 from io import BytesIO
+import warnings
 
 from PIL import Image, UnidentifiedImageError
 
@@ -117,41 +118,58 @@ def _validate_passport_image(uploaded_file):
     if f".{file_extension}" not in allowed_extensions:
         return "Only JPG and PNG images are allowed."
 
+    expected_formats = {
+        "jpg": "JPEG",
+        "jpeg": "JPEG",
+        "png": "PNG",
+    }
+
     try:
-        image = Image.open(uploaded_file)
+        with warnings.catch_warnings():
+            warnings.simplefilter(
+                "error",
+                Image.DecompressionBombWarning
+            )
 
-        expected_formats = {
-            "jpg": "JPEG",
-            "jpeg": "JPEG",
-            "png": "PNG",
-        }
+            image = Image.open(uploaded_file)
 
-        if image.format != expected_formats[file_extension]:
-            uploaded_file.seek(0)
-            return "File extension does not match the actual image format."
+            if image.format != expected_formats[file_extension]:
+                uploaded_file.seek(0)
+                return (
+                    "File extension does not match "
+                    "the actual image format."
+                )
 
-        image.verify()
+            width, height = image.size
 
-        uploaded_file.seek(0)
+            if width * height > 25_000_000:
+                uploaded_file.seek(0)
+                return "Image dimensions are too large."
 
-        image = Image.open(uploaded_file)
+            if width < 300 or height < 200:
+                uploaded_file.seek(0)
+                return (
+                    "Image dimensions must be at least "
+                    "300x200 pixels."
+                )
 
-        width, height = image.size
-
-        if width < 300 or height < 200:
-            uploaded_file.seek(0)
-            return "Image dimensions must be at least 300x200 pixels."
+            image.verify()
 
         uploaded_file.seek(0)
 
     except (
         UnidentifiedImageError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
         OSError,
         ValueError,
         KeyError
     ):
         uploaded_file.seek(0)
-        return "Invalid image file. Please upload a real JPG or PNG image."
+        return (
+            "Invalid or excessively large image. "
+            "Please upload a valid JPG or PNG image."
+        )
 
     return None
 
@@ -320,6 +338,24 @@ def group_detail_page(request, pk):
             messages.error(
                 request,
                 "Please select a Mutamer."
+            )
+
+            return redirect(
+                "group-detail-page",
+                pk=group.pk
+            )
+
+        # Validate Mutamer ID to avoid server errors.
+        try:
+            mutamer_id = int(mutamer_id)
+
+            if mutamer_id < 1:
+                raise ValueError
+
+        except (TypeError, ValueError):
+            messages.error(
+                request,
+                "Invalid Mutamer ID. Please select a valid Mutamer."
             )
 
             return redirect(
@@ -675,6 +711,18 @@ def delete_passport_image(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
+    # Prevent deleting passport images from active groups.
+    if mutamer.group and mutamer.group.status == "active":
+        return Response(
+            {
+                "error": (
+                    "Cannot delete passport image of a Mutamer "
+                    "in an active group."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
     _delete_passport_image(mutamer)
 
     return Response(
@@ -882,6 +930,18 @@ def group_add_mutamer(request, pk):
         Mutamer,
         pk=mutamer_id
     )
+
+    # Active groups only accept Mutamers with passport images.
+    if group.status == "active" and not mutamer.passport_image:
+        return Response(
+            {
+                "detail": (
+                    "Cannot add a Mutamer without a passport image "
+                    "to an active group."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     if mutamer.group_id and mutamer.group_id != group.id:
         return Response(

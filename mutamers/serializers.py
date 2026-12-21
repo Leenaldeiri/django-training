@@ -136,12 +136,20 @@ class UmrahGroupSerializer(serializers.ModelSerializer):
             getattr(self.instance, "status", None)
         )
 
-        if new_status == "active":
-            if self.instance is None:
-                raise serializers.ValidationError({
-                    "status": "A group cannot be created as active."
-                })
+        # A group cannot be created as active
+        if new_status == "active" and self.instance is None:
+            raise serializers.ValidationError({
+                "status": "A group cannot be created as active."
+            })
 
+        # Check passport images only when changing status to active
+        is_becoming_active = (
+            self.instance is not None
+            and self.instance.status != "active"
+            and new_status == "active"
+        )
+
+        if is_becoming_active:
             mutamers = self.instance.mutamers.all()
 
             if not mutamers.exists():
@@ -218,4 +226,3 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data.get("email", ""),
             password=validated_data["password"],
         )
-
