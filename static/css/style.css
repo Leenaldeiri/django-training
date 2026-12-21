@@ -67,21 +67,6 @@ th {
     background-color: #f1f4f8;
 }
 
-/* Existing group page styles */
-.top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.filter-form {
-    margin-top: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
 .results-count {
     margin-top: 20px;
 }
@@ -112,26 +97,6 @@ th {
     margin-bottom: 8px;
 }
 
-/* Django messages */
-.message {
-    padding: 10px;
-    margin: 10px 0;
-    border-radius: 4px;
-    background: #f4f4f4;
-}
-
-.message.success {
-    color: #155724;
-    background-color: #d4edda;
-    border: 1px solid #c3e6cb;
-}
-
-.message.error {
-    color: #721c24;
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
-}
-
 /* Login page */
 .login-container {
     width: 100%;
@@ -145,40 +110,12 @@ th {
     box-sizing: border-box;
 }
 
-/* Shared content card */
-.content-card {
-    background: #ffffff;
-    border: 1px solid #e5e9f0;
-    border-radius: 10px;
-    padding: 24px;
-    margin-bottom: 24px;
-}
-
 /* Responsive design */
 @media (max-width: 576px) {
 
     .page-container {
         margin: 20px auto;
         padding: 0 12px;
-    }
-
-    .content-card {
-        padding: 16px;
-    }
-
-    .top {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .filter-form {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .filter-form > * {
-        width: 100% !important;
     }
 
     .login-container {
