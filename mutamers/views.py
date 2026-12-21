@@ -258,8 +258,59 @@ def group_detail_page(request, pk):
         pk=pk
     )
 
-    # Handle passport image upload from the group detail page.
+    # Handle POST requests.
     if request.method == "POST":
+
+        # ------------------------------------------
+        # Bonus 1: Activate group
+        # ------------------------------------------
+
+        if request.POST.get("action") == "activate":
+
+            serializer = UmrahGroupSerializer(
+                group,
+                data={"status": "active"},
+                partial=True
+            )
+
+            if serializer.is_valid():
+
+                serializer.save()
+
+                messages.success(
+                    request,
+                    "Group activated successfully."
+                )
+
+            else:
+                # Get the validation errors from the serializer.
+                activation_errors = serializer.errors.get(
+                    "status",
+                    ["Unable to activate this group."]
+                )
+
+                # Convert the errors into a readable message.
+                if isinstance(activation_errors, (list, tuple)):
+                    error_message = " ".join(
+                        str(error)
+                        for error in activation_errors
+                    )
+                else:
+                    error_message = str(activation_errors)
+
+                messages.error(
+                    request,
+                    error_message
+                )
+
+            return redirect(
+                "group-detail-page",
+                pk=group.pk
+            )
+
+        # ------------------------------------------
+        # Handle passport image upload
+        # ------------------------------------------
 
         mutamer_id = request.POST.get("mutamer_id")
 
@@ -305,6 +356,7 @@ def group_detail_page(request, pk):
             pk=group.pk
         )
 
+    # Get Mutamers belonging to this group.
     mutamers = Mutamer.objects.filter(
         group_id=group.pk
     ).order_by("id")
