@@ -190,8 +190,18 @@ def _delete_passport_image(mutamer):
 @login_required
 def groups_page(request):
 
-    groups = _get_user_group_queryset(request.user)
+    # Get all groups visible to the current user.
+    all_groups = _get_user_group_queryset(request.user)
 
+    # Calculate summary counts before applying filters.
+    summary = all_groups.aggregate(
+        total=Count("id", distinct=True),
+        draft=Count("id", filter=Q(status="draft"), distinct=True),
+        active=Count("id", filter=Q(status="active"), distinct=True),
+        completed=Count("id", filter=Q(status="completed"), distinct=True),
+    )
+
+    # Read search and status values from the URL.
     selected_status = (
         request.GET.get("status") or ""
     ).strip()
@@ -200,8 +210,9 @@ def groups_page(request):
         request.GET.get("search") or ""
     ).strip()
 
+    # Apply filters to the displayed groups only.
     groups, error = _filter_groups(
-        groups,
+        all_groups,
         selected_status,
         selected_search
     )
@@ -215,6 +226,7 @@ def groups_page(request):
                 "selected_status": selected_status,
                 "selected_search": selected_search,
                 "results_count": 0,
+                "summary": summary,
                 "error": error,
             },
             status=400,
@@ -232,6 +244,7 @@ def groups_page(request):
             "selected_status": selected_status,
             "selected_search": selected_search,
             "results_count": results_count,
+            "summary": summary,
             "error": None,
         },
     )
@@ -292,15 +305,12 @@ def group_detail_page(request, pk):
             pk=group.pk
         )
 
-    # Get Mutamers directly using the group's ID.
     mutamers = Mutamer.objects.filter(
         group_id=group.pk
     ).order_by("id")
 
-    # Total number of Mutamers in this group.
     total_mutamers = mutamers.count()
 
-    # Number of Mutamers who have passport images.
     uploaded_count = mutamers.exclude(
         passport_image=""
     ).exclude(
@@ -373,7 +383,6 @@ def mutamer_list(request):
 
             qs = qs.filter(group_id=group_id)
 
-        # Filter Mutamers by passport image availability.
         has_image = (
             request.query_params.get("has_image") or ""
         ).strip().lower()
