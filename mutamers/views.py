@@ -285,6 +285,18 @@ def group_detail_page(request, pk):
 
         if request.POST.get("action") == "activate":
 
+            # Only draft groups can be activated.
+            if group.status != "draft":
+                messages.error(
+                    request,
+                    "Only draft groups can be activated."
+                )
+
+                return redirect(
+                    "group-detail-page",
+                    pk=group.pk
+                )
+
             serializer = UmrahGroupSerializer(
                 group,
                 data={"status": "active"},
