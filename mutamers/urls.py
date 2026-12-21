@@ -12,4 +12,10 @@ urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
     path("auth/login/", LoginView.as_view(), name="login"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
+    path("mutamers/<int:pk>/upload-passport/",
+    views.upload_passport_image,
+    name="upload-passport",),
+    path("mutamers/<int:pk>/passport-image/",
+    views.delete_passport_image,
+    name="delete-passport-image",),
 ]

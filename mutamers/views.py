@@ -1,9 +1,14 @@
 
+from io import BytesIO
+
+from PIL import Image, UnidentifiedImageError
+
+from django.contrib import messages
 from django.contrib.auth import authenticate
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Count
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 
 from rest_framework import status
 from rest_framework.authtoken.models import Token
@@ -27,6 +32,10 @@ from .serializers import (
 class LoginRateThrottle(AnonRateThrottle):
     scope = "login"
 
+
+# --------------------------------------------------
+# General helper functions
+# --------------------------------------------------
 
 def _is_admin(user):
     return bool(user and (user.is_staff or user.is_superuser))
@@ -64,8 +73,123 @@ def _filter_groups(queryset, status_value="", search_value=""):
     return queryset, None
 
 
+def _get_accessible_mutamer(user, pk):
+    mutamer = Mutamer.objects.filter(pk=pk).select_related(
+        "group",
+        "group__created_by"
+    ).first()
+
+    if not mutamer:
+        return None
+
+    if _is_admin(user):
+        return mutamer
+
+    if (
+        mutamer.group
+        and mutamer.group.created_by_id != user.id
+    ):
+        return None
+
+    return mutamer
+
+
+# --------------------------------------------------
+# Passport image validation and file handling
+# --------------------------------------------------
+
+def _validate_passport_image(uploaded_file):
+
+    if not uploaded_file:
+        return "Please select a passport image."
+
+    if uploaded_file.size > 2 * 1024 * 1024:
+        return "Image size must not exceed 2MB."
+
+    allowed_extensions = [".jpg", ".jpeg", ".png"]
+
+    file_extension = (
+        uploaded_file.name.lower().rsplit(".", 1)[-1]
+        if "." in uploaded_file.name
+        else ""
+    )
+
+    if f".{file_extension}" not in allowed_extensions:
+        return "Only JPG and PNG images are allowed."
+
+    try:
+        image = Image.open(uploaded_file)
+
+        expected_formats = {
+            "jpg": "JPEG",
+            "jpeg": "JPEG",
+            "png": "PNG",
+        }
+
+        if image.format != expected_formats[file_extension]:
+            uploaded_file.seek(0)
+            return "File extension does not match the actual image format."
+
+        image.verify()
+
+        uploaded_file.seek(0)
+
+        image = Image.open(uploaded_file)
+
+        width, height = image.size
+
+        if width < 300 or height < 200:
+            uploaded_file.seek(0)
+            return "Image dimensions must be at least 300x200 pixels."
+
+        uploaded_file.seek(0)
+
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        KeyError
+    ):
+        uploaded_file.seek(0)
+        return "Invalid image file. Please upload a real JPG or PNG image."
+
+    return None
+
+
+def _save_passport_image(mutamer, uploaded_file):
+
+    old_image_name = None
+
+    if mutamer.passport_image:
+        old_image_name = mutamer.passport_image.name
+
+    # The model upload_to function generates a unique filename.
+    mutamer.passport_image.save(
+        uploaded_file.name,
+        uploaded_file,
+        save=True
+    )
+
+    # Delete the old image after saving the new image.
+    if old_image_name:
+        mutamer.passport_image.storage.delete(old_image_name)
+
+
+def _delete_passport_image(mutamer):
+
+    if mutamer.passport_image:
+        mutamer.passport_image.delete(save=False)
+        mutamer.passport_image = None
+        mutamer.save(update_fields=["passport_image"])
+
+
+# --------------------------------------------------
+# Groups web pages
+# --------------------------------------------------
+
 @login_required
 def groups_page(request):
+
     groups = _get_user_group_queryset(request.user)
 
     selected_status = (
@@ -115,30 +239,103 @@ def groups_page(request):
 
 @login_required
 def group_detail_page(request, pk):
+
     group = get_object_or_404(
         _get_user_group_queryset(request.user),
         pk=pk
     )
 
-    mutamers = group.mutamers.all().order_by("id")
+    # Handle passport image upload from the group detail page.
+    if request.method == "POST":
+
+        mutamer_id = request.POST.get("mutamer_id")
+
+        uploaded_file = request.FILES.get("passport_image")
+
+        if not mutamer_id:
+            messages.error(
+                request,
+                "Please select a Mutamer."
+            )
+
+            return redirect(
+                "group-detail-page",
+                pk=group.pk
+            )
+
+        mutamer = get_object_or_404(
+            Mutamer,
+            pk=mutamer_id,
+            group_id=group.pk
+        )
+
+        error = _validate_passport_image(uploaded_file)
+
+        if error:
+            messages.error(
+                request,
+                f"{mutamer.full_name}: {error}"
+            )
+        else:
+            _save_passport_image(
+                mutamer,
+                uploaded_file
+            )
+
+            messages.success(
+                request,
+                f"Passport image uploaded successfully for {mutamer.full_name}."
+            )
+
+        return redirect(
+            "group-detail-page",
+            pk=group.pk
+        )
+
+    # Get Mutamers directly using the group's ID.
+    mutamers = Mutamer.objects.filter(
+        group_id=group.pk
+    ).order_by("id")
+
+    # Total number of Mutamers in this group.
+    total_mutamers = mutamers.count()
+
+    # Number of Mutamers who have passport images.
+    uploaded_count = mutamers.exclude(
+        passport_image=""
+    ).exclude(
+        passport_image__isnull=True
+    ).count()
 
     return render(
         request,
         "groups/detail.html",
-        {"group": group, "mutamers": mutamers},
+        {
+            "group": group,
+            "mutamers": mutamers,
+            "total_mutamers": total_mutamers,
+            "uploaded_count": uploaded_count,
+        },
     )
 
+
+# --------------------------------------------------
+# Mutamer API
+# --------------------------------------------------
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def mutamer_list(request):
 
     if request.method == "GET":
-        qs = Mutamer.objects.select_related("group").order_by(
-            "-created_at", "-id"
-        )
 
-        search = (request.query_params.get("search") or "").strip()
+        qs = Mutamer.objects.select_related(
+            "group"
+        ).order_by("-created_at", "-id")
+
+        search = (
+            request.query_params.get("search") or ""
+        ).strip()
 
         if search:
             qs = qs.filter(
@@ -176,14 +373,45 @@ def mutamer_list(request):
 
             qs = qs.filter(group_id=group_id)
 
+        # Filter Mutamers by passport image availability.
+        has_image = (
+            request.query_params.get("has_image") or ""
+        ).strip().lower()
+
+        if has_image:
+            if has_image == "true":
+                qs = qs.exclude(
+                    passport_image=""
+                ).exclude(
+                    passport_image__isnull=True
+                )
+
+            elif has_image == "false":
+                qs = qs.filter(
+                    Q(passport_image="")
+                    | Q(passport_image__isnull=True)
+                )
+
+            else:
+                return Response(
+                    {
+                        "has_image": (
+                            "Invalid value. Use true or false."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
         page_number = request.query_params.get("page", 1)
 
         paginator = Paginator(qs, 10)
+
         page_obj = paginator.get_page(page_number)
 
         serializer = MutamerSerializer(
             page_obj.object_list,
-            many=True
+            many=True,
+            context={"request": request}
         )
 
         return Response(
@@ -207,7 +435,11 @@ def mutamer_list(request):
         )
 
     if request.method == "POST":
-        serializer = MutamerSerializer(data=request.data)
+
+        serializer = MutamerSerializer(
+            data=request.data,
+            context={"request": request}
+        )
 
         if serializer.is_valid():
             serializer.save()
@@ -236,7 +468,11 @@ def mutamer_detail(request, pk):
         )
 
     if request.method == "GET":
-        serializer = MutamerSerializer(mutamer)
+
+        serializer = MutamerSerializer(
+            mutamer,
+            context={"request": request}
+        )
 
         return Response(
             serializer.data,
@@ -244,9 +480,11 @@ def mutamer_detail(request, pk):
         )
 
     if request.method == "PUT":
+
         serializer = MutamerSerializer(
             mutamer,
-            data=request.data
+            data=request.data,
+            context={"request": request}
         )
 
         if serializer.is_valid():
@@ -263,10 +501,12 @@ def mutamer_detail(request, pk):
         )
 
     if request.method == "PATCH":
+
         serializer = MutamerSerializer(
             mutamer,
             data=request.data,
-            partial=True
+            partial=True,
+            context={"request": request}
         )
 
         if serializer.is_valid():
@@ -283,6 +523,7 @@ def mutamer_detail(request, pk):
         )
 
     if request.method == "DELETE":
+
         if not _is_admin(request.user):
             return Response(
                 {
@@ -300,11 +541,99 @@ def mutamer_detail(request, pk):
         )
 
 
+# --------------------------------------------------
+# Passport image upload API
+# --------------------------------------------------
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def upload_passport_image(request, pk):
+
+    mutamer = _get_accessible_mutamer(
+        request.user,
+        pk
+    )
+
+    if not mutamer:
+        return Response(
+            {"error": "Mutamer not found."},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    uploaded_file = request.FILES.get("passport_image")
+
+    error = _validate_passport_image(uploaded_file)
+
+    if error:
+        return Response(
+            {"error": error},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    _save_passport_image(
+        mutamer,
+        uploaded_file
+    )
+
+    serializer = MutamerSerializer(
+        mutamer,
+        context={"request": request}
+    )
+
+    return Response(
+        {
+            "message": "Passport image uploaded successfully.",
+            "mutamer": serializer.data,
+        },
+        status=status.HTTP_200_OK
+    )
+
+
+# --------------------------------------------------
+# Passport image delete API
+# --------------------------------------------------
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def delete_passport_image(request, pk):
+
+    mutamer = _get_accessible_mutamer(
+        request.user,
+        pk
+    )
+
+    if not mutamer:
+        return Response(
+            {"error": "Mutamer not found."},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    if not mutamer.passport_image:
+        return Response(
+            {"error": "Mutamer does not have a passport image."},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    _delete_passport_image(mutamer)
+
+    return Response(
+        {
+            "message": "Passport image deleted successfully."
+        },
+        status=status.HTTP_200_OK
+    )
+
+
+# --------------------------------------------------
+# Group API
+# --------------------------------------------------
+
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
 def group_list(request):
 
     if request.method == "GET":
+
         groups = _get_user_group_queryset(request.user)
 
         selected_status = (
@@ -340,11 +669,14 @@ def group_list(request):
         )
 
     if request.method == "POST":
+
         serializer = UmrahGroupSerializer(
-            data=request.data
+            data=request.data,
+            context={"request": request}
         )
 
         if serializer.is_valid():
+
             new_group = serializer.save(
                 created_by=request.user
             )
@@ -354,7 +686,10 @@ def group_list(request):
             ).get(pk=new_group.pk)
 
             return Response(
-                UmrahGroupSerializer(group).data,
+                UmrahGroupSerializer(
+                    group,
+                    context={"request": request}
+                ).data,
                 status=status.HTTP_201_CREATED
             )
 
@@ -379,7 +714,11 @@ def group_detail(request, pk):
         )
 
     if request.method == "GET":
-        serializer = UmrahGroupSerializer(group)
+
+        serializer = UmrahGroupSerializer(
+            group,
+            context={"request": request}
+        )
 
         return Response(
             serializer.data,
@@ -387,9 +726,11 @@ def group_detail(request, pk):
         )
 
     if request.method == "PUT":
+
         serializer = UmrahGroupSerializer(
             group,
-            data=request.data
+            data=request.data,
+            context={"request": request}
         )
 
         if serializer.is_valid():
@@ -406,10 +747,12 @@ def group_detail(request, pk):
         )
 
     if request.method == "PATCH":
+
         serializer = UmrahGroupSerializer(
             group,
             data=request.data,
-            partial=True
+            partial=True,
+            context={"request": request}
         )
 
         if serializer.is_valid():
@@ -426,12 +769,17 @@ def group_detail(request, pk):
         )
 
     if request.method == "DELETE":
+
         group.delete()
 
         return Response(
             status=status.HTTP_204_NO_CONTENT
         )
 
+
+# --------------------------------------------------
+# Add Mutamer to group
+# --------------------------------------------------
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -447,7 +795,9 @@ def group_add_mutamer(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    id_serializer = MutamerIDSerializer(data=request.data)
+    id_serializer = MutamerIDSerializer(
+        data=request.data
+    )
 
     if not id_serializer.is_valid():
         return Response(
@@ -483,19 +833,29 @@ def group_add_mutamer(request, pk):
         )
 
     mutamer.group = group
-    mutamer.save(update_fields=["group"])
+
+    mutamer.save(
+        update_fields=["group"]
+    )
 
     group = _get_user_group_queryset(
         request.user
     ).get(pk=pk)
 
-    serializer = UmrahGroupSerializer(group)
+    serializer = UmrahGroupSerializer(
+        group,
+        context={"request": request}
+    )
 
     return Response(
         serializer.data,
         status=status.HTTP_200_OK
     )
 
+
+# --------------------------------------------------
+# Remove Mutamer from group
+# --------------------------------------------------
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -511,7 +871,9 @@ def group_remove_mutamer(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    id_serializer = MutamerIDSerializer(data=request.data)
+    id_serializer = MutamerIDSerializer(
+        data=request.data
+    )
 
     if not id_serializer.is_valid():
         return Response(
@@ -528,13 +890,19 @@ def group_remove_mutamer(request, pk):
 
     if mutamer.group_id == group.id:
         mutamer.group = None
-        mutamer.save(update_fields=["group"])
+
+        mutamer.save(
+            update_fields=["group"]
+        )
 
     group = _get_user_group_queryset(
         request.user
     ).get(pk=pk)
 
-    serializer = UmrahGroupSerializer(group)
+    serializer = UmrahGroupSerializer(
+        group,
+        context={"request": request}
+    )
 
     return Response(
         serializer.data,
@@ -542,14 +910,23 @@ def group_remove_mutamer(request, pk):
     )
 
 
+# --------------------------------------------------
+# Registration
+# --------------------------------------------------
+
 class RegisterView(APIView):
+
     authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
+
+        serializer = RegisterSerializer(
+            data=request.data
+        )
 
         if serializer.is_valid():
+
             user = serializer.save()
 
             token, _ = Token.objects.get_or_create(
@@ -575,13 +952,21 @@ class RegisterView(APIView):
         )
 
 
+# --------------------------------------------------
+# Login
+# --------------------------------------------------
+
 class LoginView(APIView):
+
     authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [LoginRateThrottle]
 
     def post(self, request):
-        serializer = LoginSerializer(data=request.data)
+
+        serializer = LoginSerializer(
+            data=request.data
+        )
 
         if not serializer.is_valid():
             return Response(
@@ -614,10 +999,16 @@ class LoginView(APIView):
         )
 
 
+# --------------------------------------------------
+# Logout
+# --------------------------------------------------
+
 class LogoutView(APIView):
+
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+
         Token.objects.filter(
             user=request.user
         ).delete()

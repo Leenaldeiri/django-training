@@ -1,6 +1,4 @@
 
-
-
 import re
 
 from django.contrib.auth.models import User
@@ -13,6 +11,8 @@ from .models import Mutamer, UmrahGroup
 
 
 class MutamerSerializer(serializers.ModelSerializer):
+    passport_image_url = serializers.SerializerMethodField()
+    has_passport_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Mutamer
@@ -24,8 +24,31 @@ class MutamerSerializer(serializers.ModelSerializer):
             "date_of_birth",
             "group",
             "created_at",
+            "passport_image_url",
+            "has_passport_image",
         ]
-        read_only_fields = ["id", "created_at", "group"]
+        read_only_fields = [
+            "id",
+            "created_at",
+            "group",
+            "passport_image_url",
+            "has_passport_image",
+        ]
+
+    def get_passport_image_url(self, obj):
+        if obj.passport_image:
+            request = self.context.get("request")
+            image_url = obj.passport_image.url
+
+            if request:
+                return request.build_absolute_uri(image_url)
+
+            return image_url
+
+        return None
+
+    def get_has_passport_image(self, obj):
+        return bool(obj.passport_image)
 
     def to_internal_value(self, data):
         if isinstance(data, dict) and "passport_number" in data:
@@ -108,6 +131,38 @@ class UmrahGroupSerializer(serializers.ModelSerializer):
                 "return_date": "Return date cannot be before departure date."
             })
 
+        new_status = attrs.get(
+            "status",
+            getattr(self.instance, "status", None)
+        )
+
+        if new_status == "active":
+            if self.instance is None:
+                raise serializers.ValidationError({
+                    "status": "A group cannot be created as active."
+                })
+
+            mutamers = self.instance.mutamers.all()
+
+            if not mutamers.exists():
+                raise serializers.ValidationError({
+                    "status": "An empty group cannot be activated."
+                })
+
+            missing_images = [
+                mutamer.full_name
+                for mutamer in mutamers
+                if not mutamer.passport_image
+            ]
+
+            if missing_images:
+                raise serializers.ValidationError({
+                    "status": (
+                        "Cannot activate group. Missing passport images for: "
+                        + ", ".join(missing_images)
+                    )
+                })
+
         return attrs
 
 
@@ -163,3 +218,4 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data.get("email", ""),
             password=validated_data["password"],
         )
+
