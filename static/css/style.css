@@ -1,0 +1,130 @@
+
+/* General page layout */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fb;
+    color: #263238;
+    margin: 0;
+    min-height: 100vh;
+}
+
+.page-container {
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.navbar .nav-link {
+    color: #ffffff;
+}
+
+/* Tables */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th,
+td {
+    border: 1px solid #dee2e6;
+    padding: 10px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+th {
+    background-color: #f1f4f8;
+}
+
+/* Existing group page styles */
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.filter-form {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.results-count {
+    margin-top: 20px;
+}
+
+.error {
+    color: #b00020;
+    background: #fce8e8;
+    border: 1px solid #e5a5a5;
+    padding: 10px;
+    margin-top: 15px;
+}
+
+/* Passport images and upload */
+.passport-preview {
+    width: 100px;
+    height: 70px;
+    object-fit: cover;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.upload-form {
+    min-width: 180px;
+}
+
+.upload-form input {
+    max-width: 180px;
+    margin-bottom: 8px;
+}
+
+/* Django messages */
+.message {
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 4px;
+    background: #f4f4f4;
+}
+
+.message.success {
+    color: #155724;
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+}
+
+.message.error {
+    color: #721c24;
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+}
+
+/* Login page */
+.login-container {
+    max-width: 420px;
+    margin: 60px auto;
+    padding: 0 20px;
+}
+
+.login-container input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Shared content card */
+.content-card {
+    background: #ffffff;
+    border: 1px solid #e5e9f0;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 24px;
+}

@@ -1,175 +1,132 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>{{ group.name }}</title>
+{% extends "base.html" %}
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 1000px;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
+{% block title %}{{ group.name }} | Mini-Masar{% endblock %}
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-    }
+{% block content %}
 
-    th, td {
-      border: 1px solid #ccc;
-      padding: 10px;
-      text-align: left;
-      vertical-align: middle;
-    }
+<p>
+    <a href="{% url 'groups-page' %}" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to Groups
+    </a>
+</p>
 
-    th {
-      background: #f4f4f4;
-    }
+<div class="content-card">
 
-    .passport-preview {
-      width: 100px;
-      height: 70px;
-      object-fit: cover;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
+    <h2>{{ group.name }}</h2>
 
-    .upload-form {
-      min-width: 180px;
-    }
+    <p>
+        <strong>Departure:</strong> {{ group.departure_date }}
+        |
+        <strong>Return:</strong> {{ group.return_date }}
+        |
+        <strong>Status:</strong> {{ group.status }}
+    </p>
 
-    .upload-form input {
-      max-width: 180px;
-      margin-bottom: 8px;
-    }
+</div>
 
-    .message {
-      padding: 10px;
-      margin: 10px 0;
-      border-radius: 4px;
-      background: #f4f4f4;
-    }
-
-    .success {
-      color: green;
-    }
-
-    .error {
-      color: red;
-    }
-  </style>
-</head>
-
-<body>
-
-  <p>
-    <a href="{% url 'groups-page' %}">&larr; Back to Groups</a>
-  </p>
-
-  <h2>{{ group.name }}</h2>
-
-  <p>
-    <strong>Departure:</strong> {{ group.departure_date }}
-    |
-    <strong>Return:</strong> {{ group.return_date }}
-    |
-    <strong>Status:</strong> {{ group.status }}
-  </p>
-
-  <!-- Success and error messages -->
-  {% if messages %}
+<!-- Success and error messages -->
+{% if messages %}
     {% for message in messages %}
-      <div class="message {% if message.tags %}{{ message.tags }}{% endif %}">
-        {{ message }}
-      </div>
+        <div class="alert
+            {% if message.tags == 'success' %}alert-success
+            {% elif message.tags == 'error' %}alert-danger
+            {% else %}alert-info{% endif %}"
+            role="alert">
+            {{ message }}
+        </div>
     {% endfor %}
-  {% endif %}
+{% endif %}
 
-  <h3>Mutamers</h3>
+<div class="content-card">
 
-  <!-- Passport upload counter -->
-  <p>
-    <strong>Passports uploaded:</strong>
-    {{ uploaded_count }} of {{ total_mutamers }}
-  </p>
+    <h3>Mutamers</h3>
 
-  {% if mutamers %}
-    <table>
-      <thead>
-        <tr>
-          <th>Full Name</th>
-          <th>Passport Number</th>
-          <th>Nationality</th>
-          <th>Date of Birth</th>
-          <th>Passport Image</th>
-          <th>Upload / Replace</th>
-        </tr>
-      </thead>
+    <p>
+        <strong>Passports uploaded:</strong>
+        {{ uploaded_count }} of {{ total_mutamers }}
+    </p>
 
-      <tbody>
-        {% for m in mutamers %}
-          <tr>
-            <td>{{ m.full_name }}</td>
-            <td>{{ m.passport_number }}</td>
-            <td>{{ m.nationality }}</td>
-            <td>{{ m.date_of_birth }}</td>
+    {% if mutamers %}
 
-            <td>
-              {% if m.passport_image %}
-                <a href="{{ m.passport_image.url }}" target="_blank">
-                  <img
-                    src="{{ m.passport_image.url }}"
-                    alt="Passport of {{ m.full_name }}"
-                    class="passport-preview"
-                  >
-                </a>
-              {% else %}
-                No image
-              {% endif %}
-            </td>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
 
-            <td>
-              <form
-                method="POST"
-                enctype="multipart/form-data"
-                class="upload-form"
-              >
-                {% csrf_token %}
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Passport Number</th>
+                        <th>Nationality</th>
+                        <th>Date of Birth</th>
+                        <th>Passport Image</th>
+                        <th>Upload / Replace</th>
+                    </tr>
+                </thead>
 
-                <input
-                  type="hidden"
-                  name="mutamer_id"
-                  value="{{ m.id }}"
-                >
+                <tbody>
+                    {% for m in mutamers %}
+                        <tr>
+                            <td>{{ m.full_name }}</td>
+                            <td>{{ m.passport_number }}</td>
+                            <td>{{ m.nationality }}</td>
+                            <td>{{ m.date_of_birth }}</td>
 
-                <input
-                  type="file"
-                  name="passport_image"
-                  accept=".jpg,.jpeg,.png"
-                  required
-                >
+                            <td>
+                                {% if m.passport_image %}
+                                    <a href="{{ m.passport_image.url }}" target="_blank">
+                                        <img
+                                            src="{{ m.passport_image.url }}"
+                                            alt="Passport of {{ m.full_name }}"
+                                            class="passport-preview"
+                                        >
+                                    </a>
+                                {% else %}
+                                    No image
+                                {% endif %}
+                            </td>
 
-                <button type="submit">
-                  {% if m.passport_image %}
-                    Replace Image
-                  {% else %}
-                    Upload Image
-                  {% endif %}
-                </button>
-              </form>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+                            <td>
+                                <form
+                                    method="POST"
+                                    enctype="multipart/form-data"
+                                    class="upload-form"
+                                >
+                                    {% csrf_token %}
 
-  {% else %}
-    <p>This group has no Mutamers yet.</p>
-  {% endif %}
+                                    <input
+                                        type="hidden"
+                                        name="mutamer_id"
+                                        value="{{ m.id }}"
+                                    >
 
-</body>
-</html>
+                                    <input
+                                        type="file"
+                                        name="passport_image"
+                                        accept=".jpg,.jpeg,.png"
+                                        required
+                                    >
+
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        {% if m.passport_image %}
+                                            Replace Image
+                                        {% else %}
+                                            Upload Image
+                                        {% endif %}
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    {% else %}
+        <p>This group has no Mutamers yet.</p>
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
