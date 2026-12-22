@@ -1246,3 +1246,10 @@ def dashboard_stats(request):
 
 def dashboard_app(request):
     return render(request, "app/index.html")
+
+# --------------------------------------------------
+# JavaScript Groups page
+# --------------------------------------------------
+
+def groups_app(request):
+    return render(request, "app/groups.html")

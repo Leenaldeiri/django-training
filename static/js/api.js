@@ -43,25 +43,41 @@ async function apiRequest(endpoint, options = {}) {
                 );
             }
 
-            throw new Error(
+            const error = new Error(
                 isLoginRequest
                     ? "Invalid username or password."
                     : "Session expired. Please login again."
             );
+
+            error.status = 401;
+            error.data = data;
+
+            throw error;
         }
 
         if (response.status === 429) {
-            throw new Error("Too many attempts. Please try again later.");
+            const error = new Error(
+                "Too many attempts. Please try again later."
+            );
+
+            error.status = 429;
+            error.data = data;
+
+            throw error;
         }
 
         if (!response.ok) {
-            const errorMessage =
+            const error = new Error(
                 data.detail ||
                 data.message ||
-                (typeof data === "object" ? JSON.stringify(data) : data) ||
-                "Something went wrong. Please try again.";
+                JSON.stringify(data) ||
+                "Something went wrong."
+            );
 
-            throw new Error(errorMessage);
+            error.status = response.status;
+            error.data = data;
+
+            throw error;
         }
 
         return data;
