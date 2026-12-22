@@ -2,4 +2,8 @@ from django.apps import AppConfig
 
 
 class MutamersConfig(AppConfig):
-    name = 'mutamers'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "mutamers"
+
+    def ready(self):
+        import mutamers.signals
