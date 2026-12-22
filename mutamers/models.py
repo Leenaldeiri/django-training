@@ -4,8 +4,6 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.db.models.signals import pre_delete
-from django.dispatch import receiver
 
 
 def passport_image_upload_path(instance, filename):
@@ -65,8 +63,4 @@ class Mutamer(models.Model):
         return f"{self.full_name} ({self.passport_number})"
 
 
-@receiver(pre_delete, sender=Mutamer)
-def delete_mutamer_passport_image(sender, instance, **kwargs):
-    if instance.passport_image:
-        instance.passport_image.delete(save=False)
 
