@@ -10,12 +10,10 @@ async function loginUser(username, password) {
     return data;
 }
 
-
 // Get current user
 async function getCurrentUser() {
     return await apiRequest("auth/me/");
 }
-
 
 // Logout
 async function logoutUser() {
@@ -30,32 +28,38 @@ async function logoutUser() {
     }
 }
 
-
 // Show login section
 function showLogin() {
     document.getElementById("login-section").classList.remove("d-none");
     document.getElementById("dashboard-section").classList.add("d-none");
-}
 
+    document.getElementById("sidebar").classList.add("d-none");
+    document.querySelector(".app-topbar").classList.add("d-none");
+}
 
 // Show dashboard section
 function showDashboard(user) {
     document.getElementById("login-section").classList.add("d-none");
     document.getElementById("dashboard-section").classList.remove("d-none");
 
+    document.getElementById("sidebar").classList.remove("d-none");
+    document.querySelector(".app-topbar").classList.remove("d-none");
+
     document.getElementById("current-username").textContent = user.username;
 }
 
-
-// Handle login form
+// Handle authentication and layout
 document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("login-form");
     const logoutButton = document.getElementById("logout-button");
     const loginError = document.getElementById("login-error");
     const loginButton = document.getElementById("login-button");
+    const sidebarToggle = document.getElementById("sidebar-toggle");
+    const sidebar = document.getElementById("sidebar");
 
     if (!loginForm) return;
 
+    // Login
     loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
@@ -80,6 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // Logout
     logoutButton.addEventListener("click", async () => {
         try {
             await logoutUser();
@@ -88,7 +93,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Restore session if token exists
+    // Toggle sidebar on mobile
+    sidebarToggle.addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+    });
+
+    // Close sidebar after selecting a link
+    document.querySelectorAll(".sidebar-link").forEach((link) => {
+        link.addEventListener("click", () => {
+            sidebar.classList.remove("open");
+        });
+    });
+
+    // Restore session
     if (sessionStorage.getItem("token")) {
         getCurrentUser()
             .then(showDashboard)
@@ -97,7 +114,6 @@ document.addEventListener("DOMContentLoaded", () => {
         showLogin();
     }
 });
-
 
 // Return to login when session expires
 document.addEventListener("unauthorized", () => {

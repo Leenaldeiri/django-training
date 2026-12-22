@@ -2,67 +2,108 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Mini-Masar App{% endblock %}
+{% block title %}Mini-Masar Dashboard{% endblock %}
 
 {% block content %}
 
-<div class="container mt-4">
+<div class="app-layout">
 
-    <!-- Login Section -->
-    <div id="login-section" class="login-container">
-        <div class="card shadow-sm mx-auto" style="max-width: 450px;">
-            <div class="card-body p-4">
-                <h2 class="text-center mb-4">Login</h2>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <h4>Mini-Masar</h4>
+        </div>
 
-                <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
+        <nav class="sidebar-nav">
+            <a href="/app/" class="sidebar-link active">
+                <i class="bi bi-grid"></i>
+                <span>Dashboard</span>
+            </a>
 
-                <form id="login-form">
-                    <div class="mb-3">
-                        <label for="username" class="form-label">Username</label>
-                        <input
-                            type="text"
-                            id="username"
-                            class="form-control"
-                            required
-                        >
-                    </div>
+            <a href="/groups/" class="sidebar-link">
+                <i class="bi bi-people"></i>
+                <span>Groups</span>
+            </a>
 
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Password</label>
-                        <input
-                            type="password"
-                            id="password"
-                            class="form-control"
-                            required
-                        >
-                    </div>
+            <a href="#" class="sidebar-link" aria-disabled="true"
+               title="Mutamers page will be added in Part 6">
+                <i class="bi bi-person"></i>
+                <span>Mutamers</span>
+            </a>
+        </nav>
+    </aside>
 
-                    <button type="submit" id="login-button" class="btn btn-primary w-100">
-                        Login
-                    </button>
-                </form>
+    <!-- Main Content -->
+    <div class="app-main">
+
+        <!-- Topbar -->
+        <header class="app-topbar">
+            <button id="sidebar-toggle" class="sidebar-toggle"
+                    aria-label="Toggle sidebar">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <h5>Dashboard</h5>
+
+            <div class="user-menu">
+                <span id="current-username"></span>
+                <button id="logout-button" class="btn btn-outline-danger btn-sm">
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Login -->
+        <div id="login-section" class="login-container">
+            <div class="card shadow-sm mx-auto" style="max-width: 450px;">
+                <div class="card-body p-4">
+                    <h2 class="text-center mb-4">Login</h2>
+
+                    <div id="login-error" class="alert alert-danger d-none"
+                         role="alert"></div>
+
+                    <form id="login-form">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" id="username"
+                                   class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" id="password"
+                                   class="form-control" required>
+                        </div>
+
+                        <button type="submit" id="login-button"
+                                class="btn btn-primary w-100">
+                            Login
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
+
+        <!-- Dashboard -->
+        <section id="dashboard-section" class="dashboard-content d-none">
+            <h2>Welcome to Mini-Masar</h2>
+            <p>Your dashboard will appear here.</p>
+        </section>
+
     </div>
-
-    <!-- Dashboard Section -->
-    <div id="dashboard-section" class="d-none">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1>Mini-Masar Dashboard</h1>
-            <button id="logout-button" class="btn btn-outline-danger">
-                Logout
-            </button>
-        </div>
-
-        <p>Welcome, <span id="current-username"></span></p>
-    </div>
-
 </div>
 
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+{% endblock %}
+
+{% block extra_js %}
 <script src="{% static 'js/api.js' %}" defer></script>
 <script src="{% static 'js/auth.js' %}" defer></script>
 <script src="{% static 'js/groups.js' %}" defer></script>
 <script src="{% static 'js/mutamers.js' %}" defer></script>
 <script src="{% static 'js/dashboard.js' %}" defer></script>
-
 {% endblock %}

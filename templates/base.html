@@ -15,14 +15,15 @@
     >
 
     <!-- Shared CSS -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
 
     {% block extra_css %}{% endblock %}
 </head>
 
 <body>
 
-    <!-- Shared Navbar -->
+    <!-- Old Navbar: Hidden on the new Dashboard page -->
+    {% if request.resolver_match.url_name != "dashboard-app" %}
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
 
@@ -72,6 +73,7 @@
             </div>
         </div>
     </nav>
+    {% endif %}
 
     <!-- Page Content -->
     <main class="page-container">
