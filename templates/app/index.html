@@ -1,10 +1,62 @@
+
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Mini-Masar App{% endblock %}
+
 {% block content %}
+
 <div class="container mt-4">
-    <h1>Mini-Masar Dashboard</h1>
-    <p>Welcome to the Dashboard</p>
+
+    <!-- Login Section -->
+    <div id="login-section" class="login-container">
+        <div class="card shadow-sm mx-auto" style="max-width: 450px;">
+            <div class="card-body p-4">
+                <h2 class="text-center mb-4">Login</h2>
+
+                <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
+
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input
+                            type="text"
+                            id="username"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input
+                            type="password"
+                            id="password"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" id="login-button" class="btn btn-primary w-100">
+                        Login
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboard-section" class="d-none">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Mini-Masar Dashboard</h1>
+            <button id="logout-button" class="btn btn-outline-danger">
+                Logout
+            </button>
+        </div>
+
+        <p>Welcome, <span id="current-username"></span></p>
+    </div>
+
 </div>
 
 <script src="{% static 'js/api.js' %}" defer></script>
@@ -12,4 +64,5 @@
 <script src="{% static 'js/groups.js' %}" defer></script>
 <script src="{% static 'js/mutamers.js' %}" defer></script>
 <script src="{% static 'js/dashboard.js' %}" defer></script>
+
 {% endblock %}
