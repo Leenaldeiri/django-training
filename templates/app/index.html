@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Mini-Masar Dashboard</h1>
+    <p>Welcome to the Dashboard</p>
+</div>
+
+<script src="{% static 'js/api.js' %}" defer></script>
+<script src="{% static 'js/auth.js' %}" defer></script>
+<script src="{% static 'js/groups.js' %}" defer></script>
+<script src="{% static 'js/mutamers.js' %}" defer></script>
+<script src="{% static 'js/dashboard.js' %}" defer></script>
+{% endblock %}

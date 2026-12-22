@@ -18,7 +18,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
-
+from django.utils import timezone
 from .models import Mutamer, UmrahGroup
 from .serializers import (
     LoginSerializer,
@@ -1150,3 +1150,99 @@ class LogoutView(APIView):
             {"message": "Logged out successfully"},
             status=status.HTTP_200_OK,
         )
+# --------------------------------------------------
+# Current User API
+# --------------------------------------------------
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def current_user(request):
+    return Response(
+        {
+            "id": request.user.id,
+            "username": request.user.username,
+            "is_admin": _is_admin(request.user),
+        },
+        status=status.HTTP_200_OK
+    )
+
+# --------------------------------------------------
+# Dashboard Statistics API
+# --------------------------------------------------
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def dashboard_stats(request):
+
+    # Get groups accessible to the current user.
+    groups = _get_user_group_queryset(request.user)
+
+    # Get Mutamers belonging to these groups.
+    mutamers = Mutamer.objects.filter(group__in=groups)
+
+    # Dashboard statistics.
+    total_groups = groups.count()
+
+    active_groups = groups.filter(
+        status="active"
+    ).count()
+
+    total_mutamers = mutamers.count()
+
+    missing_passports = mutamers.filter(
+        Q(passport_image="")
+        | Q(passport_image__isnull=True)
+    ).count()
+
+    # Find groups departing within the next 30 days.
+    today = timezone.localdate()
+    next_30_days = today + timezone.timedelta(days=30)
+
+    attention_groups = groups.filter(
+        departure_date__gte=today,
+        departure_date__lte=next_30_days,
+    ).annotate(
+        missing_passports_count=Count(
+            "mutamers",
+            filter=(
+                Q(mutamers__passport_image="")
+                | Q(mutamers__passport_image__isnull=True)
+            )
+        )
+    ).filter(
+        missing_passports_count__gt=0
+    ).order_by("departure_date")
+
+    attention_data = []
+
+    for group in attention_groups:
+        missing_mutamers = group.mutamers.filter(
+            Q(passport_image="")
+            | Q(passport_image__isnull=True)
+        ).values("id", "full_name")
+
+        attention_data.append({
+            "id": group.id,
+            "name": group.name,
+            "departure_date": group.departure_date,
+            "missing_passports_count": group.missing_passports_count,
+            "missing_mutamers": list(missing_mutamers),
+        })
+
+    return Response(
+        {
+            "total_groups": total_groups,
+            "active_groups": active_groups,
+            "total_mutamers": total_mutamers,
+            "missing_passports": missing_passports,
+            "attention_groups": attention_data,
+        },
+        status=status.HTTP_200_OK
+    )
+
+# --------------------------------------------------
+# JavaScript Dashboard page
+# --------------------------------------------------
+
+def dashboard_app(request):
+    return render(request, "app/index.html")
