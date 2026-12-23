@@ -1,4 +1,8 @@
 
+// ==============================
+// Authentication Functions
+// ==============================
+
 // Login
 async function loginUser(username, password) {
     const data = await apiRequest("auth/login/", {
@@ -7,13 +11,16 @@ async function loginUser(username, password) {
     });
 
     sessionStorage.setItem("token", data.token);
+
     return data;
 }
+
 
 // Get current user
 async function getCurrentUser() {
     return await apiRequest("auth/me/");
 }
+
 
 // Logout
 async function logoutUser() {
@@ -28,13 +35,16 @@ async function logoutUser() {
     }
 }
 
+
+// ==============================
+// Layout Functions
+// ==============================
+
 // Show login section
 function showLogin() {
     const loginSection = document.getElementById("login-section");
     const dashboardSection = document.getElementById("dashboard-section");
 
-    // If this is an app page without a login form,
-    // redirect to the main dashboard login page.
     if (!loginSection && !dashboardSection) {
         window.location.href = "/app/";
         return;
@@ -54,6 +64,7 @@ function showLogin() {
     if (sidebar) sidebar.classList.add("d-none");
     if (topbar) topbar.classList.add("d-none");
 }
+
 
 // Show dashboard or authenticated app page
 function showDashboard(user) {
@@ -84,11 +95,16 @@ function showDashboard(user) {
         username.textContent = user.username;
     }
 
-    // Notify the dashboard that the user is authenticated
-    document.dispatchEvent(new CustomEvent("userAuthenticated"));
+    document.dispatchEvent(
+        new CustomEvent("userAuthenticated")
+    );
 }
 
-// Handle authentication and layout
+
+// ==============================
+// Authentication Event Listeners
+// ==============================
+
 document.addEventListener("DOMContentLoaded", () => {
     const loginForm = document.getElementById("login-form");
     const logoutButton = document.getElementById("logout-button");
@@ -97,12 +113,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const sidebarToggle = document.getElementById("sidebar-toggle");
     const sidebar = document.getElementById("sidebar");
 
+
     // Login form
     if (loginForm) {
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 
-            loginError.classList.add("d-none");
+            if (loginButton.disabled) return;
+
+            if (loginError) {
+                loginError.classList.add("d-none");
+            }
+
             loginButton.disabled = true;
 
             try {
@@ -112,11 +134,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 const user = await getCurrentUser();
+
                 showDashboard(user);
 
+                showToast("Login successful!", "success");
+
             } catch (error) {
-                loginError.textContent = error.message;
-                loginError.classList.remove("d-none");
+                if (loginError) {
+                    loginError.textContent = error.message;
+                    loginError.classList.remove("d-none");
+                }
+
+                showToast(error.message, "error");
 
             } finally {
                 loginButton.disabled = false;
@@ -124,16 +153,27 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+
     // Logout
     if (logoutButton) {
         logoutButton.addEventListener("click", async () => {
             try {
                 await logoutUser();
+
+                showToast("Logged out successfully!", "success");
+
+            } catch (error) {
+                showToast(
+                    "Logout failed: " + error.message,
+                    "error"
+                );
+
             } finally {
                 showLogin();
             }
         });
     }
+
 
     // Toggle sidebar on mobile
     if (sidebarToggle && sidebar) {
@@ -141,6 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
             sidebar.classList.toggle("open");
         });
     }
+
 
     // Close sidebar after selecting a link
     if (sidebar) {
@@ -151,11 +192,27 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+
     // Restore session
     if (sessionStorage.getItem("token")) {
         getCurrentUser()
             .then(showDashboard)
-            .catch(showLogin);
+            .catch((error) => {
+                if (error.status === 401) {
+                    showLogin();
+                    return;
+                }
+
+                if (error.isNetworkError) {
+                    showToast(
+                        "Unable to connect to the server. Please try again.",
+                        "error"
+                    );
+                    return;
+                }
+
+                showToast(error.message, "error");
+            });
 
     } else if (loginForm) {
         showLogin();
@@ -165,7 +222,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-// Return to login when session expires
+
+// ==============================
+// Handle Expired Sessions
+// ==============================
+
 document.addEventListener("unauthorized", () => {
     sessionStorage.removeItem("token");
     showLogin();

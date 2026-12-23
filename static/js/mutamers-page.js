@@ -135,6 +135,33 @@ function displayMutamerValidationErrors(error) {
 
 
 // ==============================
+// Loading Skeleton
+// ==============================
+
+function showMutamersSkeleton(tableBody) {
+    tableBody.innerHTML = "";
+
+    for (let i = 0; i < 3; i++) {
+        const row = document.createElement("tr");
+
+        for (let j = 0; j < 7; j++) {
+            const cell = document.createElement("td");
+            const skeleton = document.createElement("span");
+
+            skeleton.className = "placeholder-glow";
+            skeleton.innerHTML =
+                '<span class="placeholder col-8"></span>';
+
+            cell.appendChild(skeleton);
+            row.appendChild(cell);
+        }
+
+        tableBody.appendChild(row);
+    }
+}
+
+
+// ==============================
 // Load Current User Permissions
 // ==============================
 
@@ -158,15 +185,14 @@ async function loadMutamersUser() {
 async function loadMutamers(page = 1) {
     const tableBody = document.getElementById("mutamers-table-body");
     const errorElement = document.getElementById("mutamers-error");
+    const errorMessage = document.getElementById("mutamers-error-message");
     const emptyElement = document.getElementById("mutamers-empty");
 
     if (!tableBody) return;
 
     currentMutamerPage = page;
 
-    tableBody.textContent = "";
-
-    errorElement.textContent = "";
+    errorMessage.textContent = "";
     errorElement.classList.add("d-none");
     emptyElement.classList.add("d-none");
 
@@ -179,15 +205,7 @@ async function loadMutamers(page = 1) {
         page: page,
     };
 
-    const loadingRow = document.createElement("tr");
-    const loadingCell = document.createElement("td");
-
-    loadingCell.colSpan = 7;
-    loadingCell.className = "text-center text-muted";
-    loadingCell.textContent = "Loading Mutamers...";
-
-    loadingRow.appendChild(loadingCell);
-    tableBody.appendChild(loadingRow);
+    showMutamersSkeleton(tableBody);
 
     try {
         const response = await getMutamers(params);
@@ -269,10 +287,12 @@ async function loadMutamers(page = 1) {
 
         tableBody.textContent = "";
 
-        errorElement.textContent =
-            error.message || "Failed to load Mutamers.";
+        errorMessage.textContent =
+            error.message || "Failed to load Mutamers. Please try again.";
 
         errorElement.classList.remove("d-none");
+
+        showToast("Could not load Mutamers.", "error");
     }
 }
 
@@ -311,15 +331,16 @@ function openAddMutamerModal() {
     editingMutamerId = null;
 
     const form = document.getElementById("mutamer-form");
+    const saveButton = document.getElementById("save-mutamer-button");
 
     form.reset();
     clearMutamerErrors();
 
+    saveButton.disabled = false;
+    saveButton.textContent = "Save Mutamer";
+
     document.getElementById("mutamer-modal-title").textContent =
         "Add New Mutamer";
-
-    document.getElementById("save-mutamer-button").textContent =
-        "Save Mutamer";
 
     mutamerModal.show();
 }
@@ -359,7 +380,7 @@ async function openEditMutamerModal(mutamerId) {
 
     } catch (error) {
         console.error("Error loading Mutamer:", error);
-        alert(error.message || "Could not load Mutamer details.");
+        showToast(error.message || "Could not load Mutamer details.", "error");
     }
 }
 
@@ -371,9 +392,12 @@ async function openEditMutamerModal(mutamerId) {
 async function handleMutamerFormSubmit(event) {
     event.preventDefault();
 
-    clearMutamerErrors();
-
     const saveButton = document.getElementById("save-mutamer-button");
+
+    // Prevent duplicate submissions
+    if (saveButton.disabled) return;
+
+    clearMutamerErrors();
 
     const mutamerData = {
         full_name: document.getElementById("mutamer-full-name").value.trim(),
@@ -385,19 +409,21 @@ async function handleMutamerFormSubmit(event) {
     const originalButtonText = saveButton.textContent;
 
     saveButton.disabled = true;
-    saveButton.textContent = "Saving...";
+    saveButton.textContent = editingMutamerId
+        ? "Updating..."
+        : "Saving...";
 
     try {
         if (editingMutamerId) {
             await updateMutamer(editingMutamerId, mutamerData);
+            showToast("Mutamer updated successfully.", "success");
         } else {
             await createMutamer(mutamerData);
+            showToast("Mutamer created successfully.", "success");
         }
 
         mutamerModal.hide();
-
         document.getElementById("mutamer-form").reset();
-
         editingMutamerId = null;
 
         await loadMutamers(1);
@@ -411,11 +437,15 @@ async function handleMutamerFormSubmit(event) {
             showMutamerFormError(
                 error.message || "Could not save Mutamer."
             );
+
+            showToast(error.message || "Could not save Mutamer.", "error");
         }
 
     } finally {
         saveButton.disabled = false;
-        saveButton.textContent = originalButtonText;
+        saveButton.textContent = editingMutamerId
+            ? "Update Mutamer"
+            : "Save Mutamer";
     }
 }
 
@@ -438,7 +468,7 @@ async function handleMutamerTableClick(event) {
     }
 
     if (action === "delete") {
-        if (!isAdmin) return;
+        if (!isAdmin || button.disabled) return;
 
         const confirmed = confirm(
             "Are you sure you want to delete this Mutamer?"
@@ -450,12 +480,15 @@ async function handleMutamerTableClick(event) {
 
         try {
             await deleteMutamer(mutamerId);
+
+            showToast("Mutamer deleted successfully.", "success");
+
             await loadMutamers(currentMutamerPage);
 
         } catch (error) {
             console.error("Error deleting Mutamer:", error);
 
-            alert(error.message || "Could not delete Mutamer.");
+            showToast(error.message || "Could not delete Mutamer.", "error");
 
         } finally {
             button.disabled = false;
@@ -486,13 +519,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         await loadMutamersUser();
         await loadMutamers(1);
+
     } catch (error) {
         console.error("Could not initialize Mutamers page:", error);
 
-        document.getElementById("mutamers-error").textContent =
-            error.message || "Could not initialize the page.";
+        const errorElement = document.getElementById("mutamers-error");
+        const errorMessage = document.getElementById("mutamers-error-message");
 
-        document.getElementById("mutamers-error").classList.remove("d-none");
+        errorMessage.textContent =
+            error.message || "Could not initialize the page. Please try again.";
+
+        errorElement.classList.remove("d-none");
     }
 
     // Search with debounce
@@ -527,6 +564,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // Edit / Delete
     tableBody.addEventListener("click", handleMutamerTableClick);
+
+    // Retry loading Mutamers
+    document.getElementById("retry-mutamers-button")
+        ?.addEventListener("click", () => {
+            loadMutamers(currentMutamerPage);
+        });
+
+    // Empty state add button
+    document.getElementById("empty-add-mutamer-button")
+        ?.addEventListener("click", () => {
+            openAddMutamerModal();
+        });
 
     // Pagination buttons
     document.getElementById("mutamers-previous-button")
