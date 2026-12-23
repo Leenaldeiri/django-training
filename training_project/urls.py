@@ -1,6 +1,9 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
+from django.conf import settings
+from django.conf.urls.static import static
+
 from mutamers import views as mutamer_views
 
 urlpatterns = [
@@ -15,3 +18,9 @@ urlpatterns = [
     path("groups/", mutamer_views.groups_page, name="groups-page"),
     path("groups/<int:pk>/", mutamer_views.group_detail_page, name="group-detail-page"),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT
+    )
