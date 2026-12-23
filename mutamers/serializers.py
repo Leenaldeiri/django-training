@@ -51,14 +51,41 @@ class MutamerSerializer(serializers.ModelSerializer):
         return bool(obj.passport_image)
 
     def to_internal_value(self, data):
-        if isinstance(data, dict) and "passport_number" in data:
+        if isinstance(data, dict):
             data = data.copy()
-            passport = data["passport_number"]
+
+            for field in [
+                "full_name",
+                "passport_number",
+                "nationality",
+            ]:
+                value = data.get(field)
+
+                if isinstance(value, str):
+                    data[field] = value.strip()
+
+            passport = data.get("passport_number")
 
             if isinstance(passport, str):
-                data["passport_number"] = passport.strip().upper()
+                data["passport_number"] = passport.upper()
 
         return super().to_internal_value(data)
+
+    def validate_full_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError(
+                "Full name cannot be empty."
+            )
+
+        return value.strip()
+
+    def validate_nationality(self, value):
+        if not value.strip():
+            raise serializers.ValidationError(
+                "Nationality cannot be empty."
+            )
+
+        return value.strip()
 
     def validate_date_of_birth(self, value):
         if value and value > timezone.localdate():
@@ -136,13 +163,11 @@ class UmrahGroupSerializer(serializers.ModelSerializer):
             getattr(self.instance, "status", None)
         )
 
-        # A group cannot be created as active
         if new_status == "active" and self.instance is None:
             raise serializers.ValidationError({
                 "status": "A group cannot be created as active."
             })
 
-        # Check passport images only when changing status to active
         is_becoming_active = (
             self.instance is not None
             and self.instance.status != "active"

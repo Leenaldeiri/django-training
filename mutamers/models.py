@@ -43,6 +43,14 @@ class Mutamer(models.Model):
     nationality = models.CharField(max_length=100)
     date_of_birth = models.DateField()
 
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="created_mutamers",
+        null=True,
+        blank=True,
+    )
+
     group = models.ForeignKey(
         UmrahGroup,
         on_delete=models.SET_NULL,
@@ -61,6 +69,3 @@ class Mutamer(models.Model):
 
     def __str__(self):
         return f"{self.full_name} ({self.passport_number})"
-
-
-

@@ -18,4 +18,6 @@ urlpatterns = [
     path("mutamers/<int:pk>/passport-image/",
     views.delete_passport_image,
     name="delete-passport-image",),
+    path("auth/me/", views.current_user, name="current-user"),
+    path("dashboard/", views.dashboard_stats, name="dashboard-stats"),
 ]
