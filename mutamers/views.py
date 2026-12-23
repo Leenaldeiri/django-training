@@ -20,6 +20,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+
 from .models import Mutamer, UmrahGroup
 from .serializers import (
     LoginSerializer,
@@ -800,8 +801,6 @@ def group_add_mutamer(request, pk):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    # A regular user can only add their own Mutamers
-    # or Mutamers already belonging to their groups.
     if not _is_admin(request.user):
         if mutamer.created_by_id != request.user.id:
             if (
@@ -1101,7 +1100,6 @@ def dashboard_stats(request):
 # JavaScript Dashboard page
 # --------------------------------------------------
 
-@login_required
 def dashboard_app(request):
     return render(request, "app/index.html")
 
@@ -1110,7 +1108,6 @@ def dashboard_app(request):
 # JavaScript Groups page
 # --------------------------------------------------
 
-@login_required
 def groups_app(request):
     return render(request, "app/groups.html")
 
@@ -1119,25 +1116,13 @@ def groups_app(request):
 # JavaScript Group Details page
 # --------------------------------------------------
 
-@login_required
 def group_detail_app(request, pk):
-
-    group = get_object_or_404(
-        _get_user_group_queryset(request.user),
-        pk=pk
-    )
-
-    return render(
-        request,
-        "app/group_detail.html",
-        {"group": group}
-    )
+    return render(request, "app/group_detail.html")
 
 
 # --------------------------------------------------
 # JavaScript Mutamers page
 # --------------------------------------------------
 
-@login_required
 def mutamers_app(request):
     return render(request, "app/mutamers.html")
