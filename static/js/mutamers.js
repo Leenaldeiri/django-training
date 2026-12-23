@@ -1,8 +1,37 @@
 
- // Get all Mutamers
+// ==============================
+// Mutamers API
+// ==============================
+
+// Get Mutamers with search, filters, and pagination
 async function getMutamers(params = {}) {
-    const query = new URLSearchParams(params).toString();
-    const endpoint = query ? `mutamers/?${query}` : "mutamers/";
+    const queryParams = new URLSearchParams();
+
+    if (params.search) {
+        queryParams.set("search", params.search);
+    }
+
+    if (params.has_image !== undefined && params.has_image !== "") {
+        queryParams.set("has_image", params.has_image);
+    }
+
+    if (params.page) {
+        queryParams.set("page", params.page);
+    }
+
+    if (params.nationality) {
+        queryParams.set("nationality", params.nationality);
+    }
+
+    if (params.group) {
+        queryParams.set("group", params.group);
+    }
+
+    const query = queryParams.toString();
+
+    const endpoint = query
+        ? `mutamers/?${query}`
+        : "mutamers/";
 
     return await apiRequest(endpoint);
 }

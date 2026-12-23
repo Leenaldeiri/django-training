@@ -1270,3 +1270,10 @@ def group_detail_app(request, pk):
         "app/group_detail.html",
         {"group": group}
     )
+# --------------------------------------------------
+# JavaScript Mutamers page
+# --------------------------------------------------
+
+@login_required
+def mutamers_app(request):
+    return render(request, "app/mutamers.html")
