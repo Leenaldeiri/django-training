@@ -183,3 +183,45 @@ async function initDashboard() {
 document.addEventListener("userAuthenticated", () => {
     initDashboard();
 });
+
+// Mobile sidebar toggle
+document.addEventListener("DOMContentLoaded", function () {
+
+    const sidebar = document.getElementById("sidebar");
+    const toggleButton = document.getElementById("sidebar-toggle");
+    const overlay = document.getElementById("sidebar-overlay");
+
+    if (!sidebar || !toggleButton || !overlay) return;
+
+    function openSidebar() {
+        sidebar.classList.add("active");
+        overlay.classList.add("active");
+        toggleButton.setAttribute("aria-expanded", "true");
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove("active");
+        overlay.classList.remove("active");
+        toggleButton.setAttribute("aria-expanded", "false");
+    }
+
+    toggleButton.addEventListener("click", function () {
+        if (sidebar.classList.contains("active")) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    });
+
+    overlay.addEventListener("click", closeSidebar);
+
+    sidebar.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", closeSidebar);
+    });
+
+    window.addEventListener("resize", function () {
+        if (window.innerWidth > 768) {
+            closeSidebar();
+        }
+    });
+});

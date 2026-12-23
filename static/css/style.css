@@ -1,4 +1,3 @@
-
 /* =========================================
    Mini-Masar - Main Styles
 ========================================= */
@@ -550,5 +549,237 @@ html[data-bs-theme="dark"] .dashboard-content .text-center {
 
     .sidebar-link {
         font-size: 15px;
+    }
+}
+
+
+/* =========================================
+   Mobile Responsive Improvements
+========================================= */
+
+@media (max-width: 768px) {
+
+    /* Prevent horizontal overflow */
+    html,
+    body {
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    .app-layout {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .app-main {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Main content */
+    .dashboard-content {
+        width: 100%;
+        padding: 14px 12px;
+        overflow-x: hidden;
+    }
+
+    /* Topbar */
+    .app-topbar {
+        min-height: 58px;
+        padding: 10px 12px;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .app-topbar h5 {
+        font-size: 17px;
+    }
+
+    .user-menu {
+        gap: 7px;
+        font-size: 13px;
+        flex-wrap: wrap;
+    }
+
+    /* Sidebar */
+    .sidebar {
+        max-width: 250px;
+        width: 250px;
+        min-width: 0;
+        padding: 16px 12px;
+    }
+
+    .sidebar-brand h4 {
+        font-size: 19px;
+    }
+
+    .sidebar-link {
+        font-size: 14px;
+        padding: 10px;
+        gap: 8px;
+    }
+
+    .sidebar-link i {
+        font-size: 17px;
+    }
+
+    /* Headings */
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    h3 {
+        font-size: 19px;
+    }
+
+    h4 {
+        font-size: 17px;
+    }
+
+    /* Cards */
+    .card {
+        margin-bottom: 12px;
+    }
+
+    .card-body {
+        padding: 14px;
+    }
+
+    /* Tables */
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table {
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    /* Forms and buttons */
+    .form-control,
+    .form-select {
+        min-height: 42px;
+        font-size: 14px;
+    }
+
+    .btn {
+        font-size: 14px;
+    }
+
+    /* Modals */
+    .modal-dialog {
+        margin: 10px;
+    }
+
+    /* Images */
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+
+    .dashboard-content {
+        padding: 12px 10px;
+    }
+
+    .app-topbar {
+        padding: 9px 10px;
+    }
+
+    .app-topbar h5 {
+        font-size: 15px;
+    }
+
+    .sidebar-toggle {
+        font-size: 22px;
+    }
+
+    .user-menu {
+        font-size: 12px;
+    }
+
+    .card-body {
+        padding: 12px;
+    }
+
+    .btn {
+        padding: 8px 10px;
+    }
+
+    .modal-dialog {
+        margin: 8px;
+    }
+}
+
+/* =========================================
+   Mobile Sidebar
+========================================= */
+
+.sidebar-overlay {
+    display: none;
+}
+
+@media (max-width: 768px) {
+
+    .app-layout {
+        width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+    }
+
+    .app-main {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 220px;
+        max-width: 75vw;
+        min-width: 0;
+        height: 100vh;
+        z-index: 1050;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+
+    .sidebar.active {
+        transform: translateX(0);
+    }
+
+    .sidebar-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 1040;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .sidebar-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .dashboard-content {
+        width: 100%;
+        min-width: 0;
+        padding: 14px 12px;
+        overflow-x: hidden;
     }
 }

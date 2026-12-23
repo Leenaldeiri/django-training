@@ -32,13 +32,21 @@
         </nav>
     </aside>
 
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
     <!-- Main Content -->
     <div class="app-main">
 
         <!-- Topbar -->
         <header class="app-topbar">
-            <button id="sidebar-toggle" class="sidebar-toggle"
-                    aria-label="Toggle sidebar">
+            <button
+                type="button"
+                id="sidebar-toggle"
+                class="sidebar-toggle"
+                aria-label="Toggle sidebar"
+                aria-controls="sidebar"
+                aria-expanded="false">
                 <i class="bi bi-list"></i>
             </button>
 
@@ -46,7 +54,8 @@
 
             <div class="user-menu">
                 <span id="current-username"></span>
-                <button id="logout-button" class="btn btn-outline-danger btn-sm">
+                <button type="button" id="logout-button"
+                        class="btn btn-outline-danger btn-sm">
                     Logout
                 </button>
             </div>
@@ -88,7 +97,9 @@
 
             <div class="mb-4">
                 <h2>Welcome to Mini-Masar</h2>
-                <p class="text-muted">Here's an overview of your Umrah operations.</p>
+                <p class="text-muted">
+                    Here's an overview of your Umrah operations.
+                </p>
             </div>
 
             <!-- Statistics Cards -->
