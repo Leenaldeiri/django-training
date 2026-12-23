@@ -1,5 +1,4 @@
 
-
 // ==============================
 // Groups API Functions
 // ==============================
@@ -235,6 +234,13 @@ async function loadGroups() {
 
             const actionsCell = document.createElement("td");
 
+            // Details link
+            const detailsLink = document.createElement("a");
+            detailsLink.href = `/app/groups/${group.id}/`;
+            detailsLink.className = "btn btn-sm btn-outline-info me-2";
+            detailsLink.textContent = "Details";
+
+            // Edit button
             const editButton = document.createElement("button");
             editButton.type = "button";
             editButton.className = "btn btn-sm btn-outline-primary me-2";
@@ -242,6 +248,7 @@ async function loadGroups() {
             editButton.dataset.action = "edit";
             editButton.dataset.groupId = group.id;
 
+            // Delete button
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
             deleteButton.className = "btn btn-sm btn-outline-danger";
@@ -249,10 +256,11 @@ async function loadGroups() {
             deleteButton.dataset.action = "delete";
             deleteButton.dataset.groupId = group.id;
 
+            actionsCell.appendChild(detailsLink);
             actionsCell.appendChild(editButton);
             actionsCell.appendChild(deleteButton);
-            row.appendChild(actionsCell);
 
+            row.appendChild(actionsCell);
             tableBody.appendChild(row);
         });
 

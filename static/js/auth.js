@@ -30,22 +30,54 @@ async function logoutUser() {
 
 // Show login section
 function showLogin() {
-    document.getElementById("login-section").classList.remove("d-none");
-    document.getElementById("dashboard-section").classList.add("d-none");
+    const loginSection = document.getElementById("login-section");
+    const dashboardSection = document.getElementById("dashboard-section");
 
-    document.getElementById("sidebar").classList.add("d-none");
-    document.querySelector(".app-topbar").classList.add("d-none");
+    // If this is an app page without a login form,
+    // redirect to the main dashboard login page.
+    if (!loginSection && !dashboardSection) {
+        window.location.href = "/app/";
+        return;
+    }
+
+    if (loginSection) {
+        loginSection.classList.remove("d-none");
+    }
+
+    if (dashboardSection) {
+        dashboardSection.classList.add("d-none");
+    }
+
+    const sidebar = document.getElementById("sidebar");
+    const topbar = document.querySelector(".app-topbar");
+
+    if (sidebar) sidebar.classList.add("d-none");
+    if (topbar) topbar.classList.add("d-none");
 }
 
-// Show dashboard section
+// Show dashboard or authenticated app page
 function showDashboard(user) {
-    document.getElementById("login-section").classList.add("d-none");
-    document.getElementById("dashboard-section").classList.remove("d-none");
+    const loginSection = document.getElementById("login-section");
+    const dashboardSection = document.getElementById("dashboard-section");
 
-    document.getElementById("sidebar").classList.remove("d-none");
-    document.querySelector(".app-topbar").classList.remove("d-none");
+    if (loginSection) {
+        loginSection.classList.add("d-none");
+    }
 
-    document.getElementById("current-username").textContent = user.username;
+    if (dashboardSection) {
+        dashboardSection.classList.remove("d-none");
+    }
+
+    const sidebar = document.getElementById("sidebar");
+    const topbar = document.querySelector(".app-topbar");
+    const username = document.getElementById("current-username");
+
+    if (sidebar) sidebar.classList.remove("d-none");
+    if (topbar) topbar.classList.remove("d-none");
+
+    if (username) {
+        username.textContent = user.username;
+    }
 }
 
 // Handle authentication and layout
@@ -57,59 +89,69 @@ document.addEventListener("DOMContentLoaded", () => {
     const sidebarToggle = document.getElementById("sidebar-toggle");
     const sidebar = document.getElementById("sidebar");
 
-    if (!loginForm) return;
+    // Login form
+    if (loginForm) {
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-    // Login
-    loginForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
+            loginError.classList.add("d-none");
+            loginButton.disabled = true;
 
-        loginError.classList.add("d-none");
-        loginButton.disabled = true;
+            try {
+                await loginUser(
+                    document.getElementById("username").value,
+                    document.getElementById("password").value
+                );
 
-        try {
-            await loginUser(
-                document.getElementById("username").value,
-                document.getElementById("password").value
-            );
+                const user = await getCurrentUser();
+                showDashboard(user);
 
-            const user = await getCurrentUser();
-            showDashboard(user);
+            } catch (error) {
+                loginError.textContent = error.message;
+                loginError.classList.remove("d-none");
 
-        } catch (error) {
-            loginError.textContent = error.message;
-            loginError.classList.remove("d-none");
-
-        } finally {
-            loginButton.disabled = false;
-        }
-    });
+            } finally {
+                loginButton.disabled = false;
+            }
+        });
+    }
 
     // Logout
-    logoutButton.addEventListener("click", async () => {
-        try {
-            await logoutUser();
-        } finally {
-            showLogin();
-        }
-    });
+    if (logoutButton) {
+        logoutButton.addEventListener("click", async () => {
+            try {
+                await logoutUser();
+            } finally {
+                showLogin();
+            }
+        });
+    }
 
     // Toggle sidebar on mobile
-    sidebarToggle.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
-    });
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener("click", () => {
+            sidebar.classList.toggle("open");
+        });
+    }
 
     // Close sidebar after selecting a link
-    document.querySelectorAll(".sidebar-link").forEach((link) => {
-        link.addEventListener("click", () => {
-            sidebar.classList.remove("open");
+    if (sidebar) {
+        document.querySelectorAll(".sidebar-link").forEach((link) => {
+            link.addEventListener("click", () => {
+                sidebar.classList.remove("open");
+            });
         });
-    });
+    }
 
     // Restore session
     if (sessionStorage.getItem("token")) {
         getCurrentUser()
             .then(showDashboard)
             .catch(showLogin);
+
+    } else if (loginForm) {
+        showLogin();
+
     } else {
         showLogin();
     }

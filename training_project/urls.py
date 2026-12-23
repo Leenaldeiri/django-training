@@ -19,7 +19,9 @@ urlpatterns = [
     path("groups/", mutamer_views.groups_page, name="groups-page"),
     path("groups/<int:pk>/", mutamer_views.group_detail_page, name="group-detail-page"),
     path("app/groups/", mutamer_views.groups_app, name="groups-app"),
-
+    path("app/groups/<int:pk>/",
+    mutamer_views.group_detail_app,
+    name="group-detail-app",),
 ]
 
 if settings.DEBUG:

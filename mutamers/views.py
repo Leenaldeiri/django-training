@@ -1253,3 +1253,20 @@ def dashboard_app(request):
 
 def groups_app(request):
     return render(request, "app/groups.html")
+
+# --------------------------------------------------
+# JavaScript Group Details page
+# --------------------------------------------------
+
+@login_required
+def group_detail_app(request, pk):
+    group = get_object_or_404(
+        _get_user_group_queryset(request.user),
+        pk=pk
+    )
+
+    return render(
+        request,
+        "app/group_detail.html",
+        {"group": group}
+    )
