@@ -22,8 +22,9 @@
 
 <body>
 
-<!-- Old Navbar: Hidden on Dashboard, Groups and Group Details app pages -->
-{% if request.resolver_match.url_name not in "dashboard-app groups-app group-detail-app" %}
+<!-- Old Navbar: Hidden on new app pages -->
+{% if request.resolver_match.url_name != "dashboard-app" and request.resolver_match.url_name != "groups-app" and request.resolver_match.url_name != "group-detail-app" and request.resolver_match.url_name != "mutamers-app" %}
+
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
 
@@ -73,6 +74,7 @@
             </div>
         </div>
     </nav>
+
 {% endif %}
 
 <!-- Page Content -->

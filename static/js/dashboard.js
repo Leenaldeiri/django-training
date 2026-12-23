@@ -1,36 +1,185 @@
+// Store chart instances to prevent duplicate charts
+let groupsChart = null;
+let passportsChart = null;
 
-// Load dashboard statistics
+
+// Load dashboard statistics from the API
 async function loadDashboard() {
-    try {
-        const data = await apiRequest("dashboard/");
-
-        console.log("Dashboard Data:", data);
-
-        return data;
-
-    } catch (error) {
-        console.error("Failed to load dashboard:", error);
-        throw error;
-    }
+    return await apiRequest("dashboard/");
 }
 
 
-// Start dashboard
+// Update the four statistics cards
+function updateDashboardCards(data) {
+    document.getElementById("total-groups").textContent =
+        data.total_groups ?? 0;
+
+    document.getElementById("active-groups").textContent =
+        data.active_groups ?? 0;
+
+    document.getElementById("total-mutamers").textContent =
+        data.total_mutamers ?? 0;
+
+    document.getElementById("missing-passports").textContent =
+        data.missing_passports ?? 0;
+}
+
+
+// Render groups by status chart
+function renderGroupsChart(data) {
+    const canvas = document.getElementById("groups-status-chart");
+
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (groupsChart) {
+        groupsChart.destroy();
+    }
+
+    const statusData = data.groups_by_status || {};
+
+    groupsChart = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: ["Draft", "Active", "Completed"],
+            datasets: [{
+                data: [
+                    statusData.draft ?? 0,
+                    statusData.active ?? 0,
+                    statusData.completed ?? 0
+                ],
+                backgroundColor: [
+                    "#ffc107",
+                    "#198754",
+                    "#0d6efd"
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+}
+
+
+// Render uploaded vs missing passports chart
+function renderPassportsChart(data) {
+    const canvas = document.getElementById("passport-status-chart");
+
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (passportsChart) {
+        passportsChart.destroy();
+    }
+
+    passportsChart = new Chart(canvas, {
+        type: "pie",
+        data: {
+            labels: ["Uploaded", "Missing"],
+            datasets: [{
+                data: [
+                    data.uploaded_passports ?? 0,
+                    data.missing_passports ?? 0
+                ],
+                backgroundColor: [
+                    "#198754",
+                    "#dc3545"
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+}
+
+
+// Render groups that need attention
+function renderAttentionGroups(groups) {
+    const loading = document.getElementById("attention-loading");
+    const empty = document.getElementById("attention-empty");
+    const error = document.getElementById("attention-error");
+    const tableBody = document.getElementById("attention-groups-body");
+
+    if (!loading || !empty || !error || !tableBody) return;
+
+    loading.classList.add("d-none");
+    empty.classList.add("d-none");
+    error.classList.add("d-none");
+
+    tableBody.innerHTML = "";
+
+    if (!groups || groups.length === 0) {
+        empty.classList.remove("d-none");
+        return;
+    }
+
+    groups.forEach(group => {
+        const row = document.createElement("tr");
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = group.name;
+
+        const dateCell = document.createElement("td");
+        dateCell.textContent = group.departure_date;
+
+        const missingCell = document.createElement("td");
+
+        const badge = document.createElement("span");
+        badge.className = "badge bg-danger";
+        badge.textContent = group.missing_passports_count;
+
+        missingCell.appendChild(badge);
+
+        row.appendChild(nameCell);
+        row.appendChild(dateCell);
+        row.appendChild(missingCell);
+
+        tableBody.appendChild(row);
+    });
+}
+
+
+// Initialize dashboard
 async function initDashboard() {
     try {
         const data = await loadDashboard();
 
-        console.log("Dashboard loaded successfully");
-
-        return data;
+        updateDashboardCards(data);
+        renderGroupsChart(data);
+        renderPassportsChart(data);
+        renderAttentionGroups(data.attention_groups);
 
     } catch (error) {
-        console.error("Dashboard initialization failed:", error.message);
+        console.error("Dashboard initialization failed:", error);
+
+        const loading = document.getElementById("attention-loading");
+        const errorElement = document.getElementById("attention-error");
+
+        if (loading && errorElement) {
+            loading.classList.add("d-none");
+            errorElement.textContent =
+                "Failed to load dashboard data: " + error.message;
+            errorElement.classList.remove("d-none");
+        }
     }
 }
 
 
-// Run dashboard when the page loads
-document.addEventListener("DOMContentLoaded", () => {
+// Run dashboard after successful authentication
+document.addEventListener("userAuthenticated", () => {
     initDashboard();
 });

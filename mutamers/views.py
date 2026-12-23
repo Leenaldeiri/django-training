@@ -1166,6 +1166,7 @@ def current_user(request):
         status=status.HTTP_200_OK
     )
 
+
 # --------------------------------------------------
 # Dashboard Statistics API
 # --------------------------------------------------
@@ -1180,19 +1181,26 @@ def dashboard_stats(request):
     # Get Mutamers belonging to these groups.
     mutamers = Mutamer.objects.filter(group__in=groups)
 
-    # Dashboard statistics.
+    # Calculate group statistics.
     total_groups = groups.count()
 
-    active_groups = groups.filter(
-        status="active"
-    ).count()
+    groups_by_status = {
+        "draft": groups.filter(status="draft").count(),
+        "active": groups.filter(status="active").count(),
+        "completed": groups.filter(status="completed").count(),
+    }
 
+    active_groups = groups_by_status["active"]
+
+    # Calculate Mutamer and passport statistics.
     total_mutamers = mutamers.count()
 
     missing_passports = mutamers.filter(
         Q(passport_image="")
         | Q(passport_image__isnull=True)
     ).count()
+
+    uploaded_passports = total_mutamers - missing_passports
 
     # Find groups departing within the next 30 days.
     today = timezone.localdate()
@@ -1234,11 +1242,14 @@ def dashboard_stats(request):
             "total_groups": total_groups,
             "active_groups": active_groups,
             "total_mutamers": total_mutamers,
+            "uploaded_passports": uploaded_passports,
             "missing_passports": missing_passports,
+            "groups_by_status": groups_by_status,
             "attention_groups": attention_data,
         },
         status=status.HTTP_200_OK
     )
+
 
 # --------------------------------------------------
 # JavaScript Dashboard page

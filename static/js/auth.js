@@ -72,12 +72,20 @@ function showDashboard(user) {
     const topbar = document.querySelector(".app-topbar");
     const username = document.getElementById("current-username");
 
-    if (sidebar) sidebar.classList.remove("d-none");
-    if (topbar) topbar.classList.remove("d-none");
+    if (sidebar) {
+        sidebar.classList.remove("d-none");
+    }
 
-    if (username) {
+    if (topbar) {
+        topbar.classList.remove("d-none");
+    }
+
+    if (username && user) {
         username.textContent = user.username;
     }
+
+    // Notify the dashboard that the user is authenticated
+    document.dispatchEvent(new CustomEvent("userAuthenticated"));
 }
 
 // Handle authentication and layout
