@@ -1,144 +1,162 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Umrah Groups</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 900px;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-    }
+{% extends "base.html" %}
 
-    th, td {
-      border: 1px solid #ccc;
-      padding: 10px;
-      text-align: left;
-    }
+{% block title %}Umrah Groups | Mini-Masar{% endblock %}
 
-    th {
-      background: #f4f4f4;
-    }
+{% block content %}
 
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Umrah Groups</h2>
+</div>
 
-    .filter-form {
-      margin-top: 20px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+<!-- Summary Cards -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
 
-    .filter-form input,
-    .filter-form select {
-      padding: 7px;
-    }
+    <div class="col">
+        <div class="card shadow-sm h-100 border-primary">
+            <div class="card-body">
+                <h6 class="text-muted">Total Groups</h6>
+                <h3 class="mb-0">{{ summary.total }}</h3>
+            </div>
+        </div>
+    </div>
 
-    .results-count {
-      margin-top: 20px;
-    }
+    <div class="col">
+        <div class="card shadow-sm h-100 border-warning">
+            <div class="card-body">
+                <h6 class="text-muted">Draft Groups</h6>
+                <h3 class="mb-0">{{ summary.draft }}</h3>
+            </div>
+        </div>
+    </div>
 
-    .error {
-      color: #b00020;
-      background: #fce8e8;
-      border: 1px solid #e5a5a5;
-      padding: 10px;
-      margin-top: 15px;
-    }
-  </style>
-</head>
-<body>
-  <div class="top">
-    <h2>Umrah Groups</h2>
+    <div class="col">
+        <div class="card shadow-sm h-100 border-info">
+            <div class="card-body">
+                <h6 class="text-muted">Active Groups</h6>
+                <h3 class="mb-0">{{ summary.active }}</h3>
+            </div>
+        </div>
+    </div>
 
-    <form method="post" action="{% url 'logout-page' %}">
-      {% csrf_token %}
-      <button type="submit">Logout</button>
-    </form>
-  </div>
+    <div class="col">
+        <div class="card shadow-sm h-100 border-success">
+            <div class="card-body">
+                <h6 class="text-muted">Completed Groups</h6>
+                <h3 class="mb-0">{{ summary.completed }}</h3>
+            </div>
+        </div>
+    </div>
 
-  <form method="get" class="filter-form">
-    <label for="status">Filter by status:</label>
+</div>
 
-    <select name="status" id="status">
-      <option value="" {% if selected_status == "" %}selected{% endif %}>
-        All
-      </option>
+<!-- Search and Filter -->
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-4">
 
-      <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>
-        Draft
-      </option>
+    <div>
+        <label for="status" class="form-label">Filter by status</label>
+        <select name="status" id="status" class="form-select">
+            <option value="" {% if selected_status == "" %}selected{% endif %}>All</option>
+            <option value="draft" {% if selected_status == "draft" %}selected{% endif %}>Draft</option>
+            <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option>
+            <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
+        </select>
+    </div>
 
-      <option value="active" {% if selected_status == "active" %}selected{% endif %}>
-        Active
-      </option>
+    <div>
+        <label for="search" class="form-label">Search by group name</label>
+        <input
+            type="text"
+            name="search"
+            id="search"
+            class="form-control"
+            placeholder="Enter group name"
+            value="{{ selected_search }}"
+        >
+    </div>
 
-      <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>
-        Completed
-      </option>
-    </select>
+    <button type="submit" class="btn btn-primary">
+        Filter
+    </button>
 
-    <input
-      type="text"
-      name="search"
-      placeholder="Search by group name"
-      value="{{ selected_search }}"
-    >
+    <a href="{% url 'groups-page' %}" class="btn btn-outline-secondary">
+        Clear
+    </a>
 
-    <button type="submit">Filter</button>
-  </form>
+</form>
 
-  {% if error %}
-    <p class="error">{{ error }}</p>
-  {% else %}
-    <p class="results-count">
-      Showing {{ results_count }} group{{ results_count|pluralize }}
+{% if error %}
+
+    <div class="alert alert-danger" role="alert">
+        {{ error }}
+    </div>
+
+{% else %}
+
+    <p class="text-muted">
+        Showing {{ results_count }} group{{ results_count|pluralize }}
     </p>
 
     {% if groups %}
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Departure Date</th>
-            <th>Return Date</th>
-            <th>Status</th>
-            <th>Mutamers Count</th>
-          </tr>
-        </thead>
 
-        <tbody>
-          {% for group in groups %}
-            <tr>
-              <td>
-                <a href="{% url 'group-detail-page' group.pk %}">
-                  {{ group.name }}
-                </a>
-              </td>
-              <td>{{ group.departure_date }}</td>
-              <td>{{ group.return_date }}</td>
-              <td>{{ group.status }}</td>
-              <td>{{ group.mutamers_count }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered align-middle bg-white">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Departure Date</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                        <th>Mutamers Count</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for group in groups %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'group-detail-page' group.pk %}" class="fw-semibold text-decoration-none">
+                                    {{ group.name }}
+                                </a>
+                            </td>
+
+                            <td>{{ group.departure_date }}</td>
+                            <td>{{ group.return_date }}</td>
+
+                            <td>
+                                {% if group.status == "draft" %}
+                                    <span class="badge text-bg-warning">Draft</span>
+                                {% elif group.status == "active" %}
+                                    <span class="badge text-bg-primary">Active</span>
+                                {% elif group.status == "completed" %}
+                                    <span class="badge text-bg-success">Completed</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">{{ group.status|title }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ group.mutamers_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
     {% else %}
-      <p>No groups match your filters.</p>
+
+        {% if summary.total == 0 %}
+            <div class="alert alert-info">
+                You don't have any groups yet.
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                No groups match your filters. Try changing your search or status.
+            </div>
+        {% endif %}
+
     {% endif %}
-  {% endif %}
-</body>
-</html>
+
+{% endif %}
+
+{% endblock %}

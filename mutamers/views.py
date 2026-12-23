@@ -208,8 +208,18 @@ def _delete_passport_image(mutamer):
 @login_required
 def groups_page(request):
 
-    groups = _get_user_group_queryset(request.user)
+    # Get all groups visible to the current user.
+    all_groups = _get_user_group_queryset(request.user)
 
+    # Calculate summary counts before applying filters.
+    summary = all_groups.aggregate(
+        total=Count("id", distinct=True),
+        draft=Count("id", filter=Q(status="draft"), distinct=True),
+        active=Count("id", filter=Q(status="active"), distinct=True),
+        completed=Count("id", filter=Q(status="completed"), distinct=True),
+    )
+
+    # Read search and status values from the URL.
     selected_status = (
         request.GET.get("status") or ""
     ).strip()
@@ -218,8 +228,9 @@ def groups_page(request):
         request.GET.get("search") or ""
     ).strip()
 
+    # Apply filters to the displayed groups only.
     groups, error = _filter_groups(
-        groups,
+        all_groups,
         selected_status,
         selected_search
     )
@@ -233,6 +244,7 @@ def groups_page(request):
                 "selected_status": selected_status,
                 "selected_search": selected_search,
                 "results_count": 0,
+                "summary": summary,
                 "error": error,
             },
             status=400,
@@ -250,6 +262,7 @@ def groups_page(request):
             "selected_status": selected_status,
             "selected_search": selected_search,
             "results_count": results_count,
+            "summary": summary,
             "error": None,
         },
     )
@@ -263,8 +276,71 @@ def group_detail_page(request, pk):
         pk=pk
     )
 
-    # Handle passport image upload from the group detail page.
+    # Handle POST requests.
     if request.method == "POST":
+
+        # ------------------------------------------
+        # Bonus 1: Activate group
+        # ------------------------------------------
+
+        if request.POST.get("action") == "activate":
+
+            # Only draft groups can be activated.
+            if group.status != "draft":
+                messages.error(
+                    request,
+                    "Only draft groups can be activated."
+                )
+
+                return redirect(
+                    "group-detail-page",
+                    pk=group.pk
+                )
+
+            serializer = UmrahGroupSerializer(
+                group,
+                data={"status": "active"},
+                partial=True
+            )
+
+            if serializer.is_valid():
+
+                serializer.save()
+
+                messages.success(
+                    request,
+                    "Group activated successfully."
+                )
+
+            else:
+                # Get the validation errors from the serializer.
+                activation_errors = serializer.errors.get(
+                    "status",
+                    ["Unable to activate this group."]
+                )
+
+                # Convert the errors into a readable message.
+                if isinstance(activation_errors, (list, tuple)):
+                    error_message = " ".join(
+                        str(error)
+                        for error in activation_errors
+                    )
+                else:
+                    error_message = str(activation_errors)
+
+                messages.error(
+                    request,
+                    error_message
+                )
+
+            return redirect(
+                "group-detail-page",
+                pk=group.pk
+            )
+
+        # ------------------------------------------
+        # Handle passport image upload
+        # ------------------------------------------
 
         mutamer_id = request.POST.get("mutamer_id")
 
@@ -328,15 +404,13 @@ def group_detail_page(request, pk):
             pk=group.pk
         )
 
-    # Get Mutamers directly using the group's ID.
+    # Get Mutamers belonging to this group.
     mutamers = Mutamer.objects.filter(
         group_id=group.pk
     ).order_by("id")
 
-    # Total number of Mutamers in this group.
     total_mutamers = mutamers.count()
 
-    # Number of Mutamers who have passport images.
     uploaded_count = mutamers.exclude(
         passport_image=""
     ).exclude(
@@ -409,7 +483,6 @@ def mutamer_list(request):
 
             qs = qs.filter(group_id=group_id)
 
-        # Filter Mutamers by passport image availability.
         has_image = (
             request.query_params.get("has_image") or ""
         ).strip().lower()

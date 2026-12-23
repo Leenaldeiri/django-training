@@ -1,0 +1,143 @@
+
+/* General page layout */
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fb;
+    color: #263238;
+    margin: 0;
+    min-height: 100vh;
+}
+
+.page-container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.navbar .nav-link {
+    color: #ffffff;
+}
+
+/* Tables */
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th,
+td {
+    border: 1px solid #dee2e6;
+    padding: 10px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+/* Keep detailed tables wide enough to scroll inside their container */
+.table-responsive table {
+    min-width: 700px;
+}
+
+th {
+    background-color: #f1f4f8;
+}
+
+.results-count {
+    margin-top: 20px;
+}
+
+.error {
+    color: #b00020;
+    background: #fce8e8;
+    border: 1px solid #e5a5a5;
+    padding: 10px;
+    margin-top: 15px;
+}
+
+/* Passport images and upload */
+.passport-preview {
+    width: 100px;
+    height: 70px;
+    object-fit: cover;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.upload-form {
+    min-width: 180px;
+}
+
+.upload-form input {
+    max-width: 180px;
+    margin-bottom: 8px;
+}
+
+/* Login page */
+.login-container {
+    width: 100%;
+    max-width: 420px;
+    margin: 60px auto;
+    padding: 0 20px;
+}
+
+.login-container input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Responsive design */
+@media (max-width: 576px) {
+
+    .page-container {
+        margin: 20px auto;
+        padding: 0 12px;
+    }
+
+    .login-container {
+        margin: 30px auto;
+        padding: 0 12px;
+    }
+
+    .navbar .container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    h2 {
+        font-size: 1.4rem;
+    }
+
+    h3 {
+        font-size: 1.2rem;
+    }
+
+    .passport-preview {
+        width: 85px;
+        height: 60px;
+    }
+}
