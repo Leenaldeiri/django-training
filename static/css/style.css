@@ -428,3 +428,127 @@ html[data-bs-theme="dark"] .dashboard-content .text-center {
     }
 }
 
+/* ---------- Sidebar Navigation Fix ---------- */
+
+.sidebar {
+    width: 250px;
+    min-width: 250px;
+    flex-shrink: 0;
+    font-size: 16px;
+}
+
+.sidebar a {
+    display: block;
+    font-size: 16px;
+    padding: 10px 12px;
+    line-height: 1.5;
+}
+
+.sidebar a i {
+    font-size: 18px;
+}
+
+/* =========================================
+   Sidebar and Topbar Layout Fix
+========================================= */
+
+/* Sidebar */
+.sidebar {
+    width: 250px;
+    min-width: 250px;
+    min-height: 100vh;
+    flex-shrink: 0;
+    padding: 24px 16px;
+    background-color: var(--sidebar-bg);
+    color: #ffffff;
+}
+
+.sidebar-brand {
+    padding: 0 12px 24px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sidebar-brand h4 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    color: #ffffff;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 8px;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+}
+
+.sidebar-link i {
+    font-size: 20px;
+}
+
+.sidebar-link:hover,
+.sidebar-link.active {
+    background-color: var(--secondary-color);
+    color: #ffffff;
+}
+
+/* Topbar */
+.app-topbar {
+    min-height: 65px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 24px;
+}
+
+.app-topbar h5 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.sidebar-toggle {
+    border: none;
+    background: transparent;
+    color: var(--text-color);
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 15px;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 200px;
+        min-width: 200px;
+    }
+
+    .app-topbar {
+        padding: 12px 15px;
+    }
+
+    .sidebar-link {
+        font-size: 15px;
+    }
+}
