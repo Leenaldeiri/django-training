@@ -1,5 +1,6 @@
 
 import re
+from datetime import date
 
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
@@ -8,11 +9,18 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Mutamer, UmrahGroup
+from .mrz import parse_mrz
 
 
 class MutamerSerializer(serializers.ModelSerializer):
     passport_image_url = serializers.SerializerMethodField()
     has_passport_image = serializers.SerializerMethodField()
+
+    # These fields can be extracted automatically from MRZ
+    full_name = serializers.CharField(required=False)
+    passport_number = serializers.CharField(required=False)
+    nationality = serializers.CharField(required=False)
+    date_of_birth = serializers.DateField(required=False)
 
     class Meta:
         model = Mutamer
@@ -22,8 +30,6 @@ class MutamerSerializer(serializers.ModelSerializer):
             "passport_number",
             "nationality",
             "date_of_birth",
-
-            # New MRZ fields
             "surname",
             "given_names",
             "sex",
@@ -32,7 +38,6 @@ class MutamerSerializer(serializers.ModelSerializer):
             "personal_number",
             "mrz_line1",
             "mrz_line2",
-
             "group",
             "created_at",
             "passport_image_url",
@@ -80,6 +85,12 @@ class MutamerSerializer(serializers.ModelSerializer):
             if isinstance(passport, str):
                 data["passport_number"] = passport.upper()
 
+            for field in ["mrz_line1", "mrz_line2"]:
+                value = data.get(field)
+
+                if isinstance(value, str):
+                    data[field] = value.strip().upper()
+
         return super().to_internal_value(data)
 
     def validate_full_name(self, value):
@@ -114,19 +125,126 @@ class MutamerSerializer(serializers.ModelSerializer):
                 "Passport number must contain letters and numbers only."
             )
 
-        existing = Mutamer.objects.filter(
-            passport_number__iexact=cleaned
-        )
+        return cleaned
 
-        if self.instance:
-            existing = existing.exclude(pk=self.instance.pk)
+    def validate(self, attrs):
+        line1 = attrs.get("mrz_line1")
+        line2 = attrs.get("mrz_line2")
 
-        if existing.exists():
-            raise serializers.ValidationError(
-                "A Mutamer with this passport number already exists."
+        # Parse MRZ when the lines are provided
+        if line1 or line2:
+            if not line1 or not line2:
+                raise serializers.ValidationError({
+                    "mrz": ["Both MRZ lines are required."]
+                })
+
+            try:
+                parsed_data = parse_mrz(line1, line2)
+
+            except ValueError as error:
+                raise serializers.ValidationError({
+                    "mrz": str(error).splitlines()
+                })
+
+            expiry_date = date.fromisoformat(
+                parsed_data["passport_expiry_date"]
             )
 
-        return cleaned
+            if expiry_date < timezone.localdate():
+                raise serializers.ValidationError({
+                    "mrz": [
+                        f"This passport expired on {expiry_date.isoformat()}."
+                    ]
+                })
+
+            # Convert parsed date strings into Python date objects
+            parsed_data["date_of_birth"] = date.fromisoformat(
+                parsed_data["date_of_birth"]
+            )
+
+            parsed_data["passport_expiry_date"] = expiry_date
+
+            # Normalize extracted values
+            parsed_data["full_name"] = parsed_data["full_name"].strip()
+            parsed_data["passport_number"] = (
+                parsed_data["passport_number"].strip().upper()
+            )
+            parsed_data["nationality"] = (
+                parsed_data["nationality"].strip()
+            )
+
+            # Validate extracted full name
+            if not parsed_data["full_name"]:
+                raise serializers.ValidationError({
+                    "mrz": ["Full name cannot be empty."]
+                })
+
+            # Validate extracted nationality
+            if not parsed_data["nationality"]:
+                raise serializers.ValidationError({
+                    "mrz": ["Nationality cannot be empty."]
+                })
+
+            # Validate extracted passport number
+            if not re.fullmatch(
+                r"[A-Z0-9]+",
+                parsed_data["passport_number"]
+            ):
+                raise serializers.ValidationError({
+                    "mrz": [
+                        "Passport number must contain letters and numbers only."
+                    ]
+                })
+
+            # Validate extracted date of birth
+            if parsed_data["date_of_birth"] > timezone.localdate():
+                raise serializers.ValidationError({
+                    "mrz": ["Date of birth cannot be in the future."]
+                })
+
+            # Fill the fields using parsed MRZ data
+            attrs.update(parsed_data)
+
+        # Preserve required fields for manual creation
+        # and full updates without MRZ
+        if self.instance is None or (
+            not self.partial and not (line1 and line2)
+        ):
+            required_fields = [
+                "full_name",
+                "passport_number",
+                "nationality",
+                "date_of_birth",
+            ]
+
+            missing_fields = {
+                field: ["This field is required."]
+                for field in required_fields
+                if not attrs.get(field)
+            }
+
+            if missing_fields:
+                raise serializers.ValidationError(missing_fields)
+
+        # Check duplicate passport number
+        passport = attrs.get("passport_number")
+
+        if passport:
+            existing = Mutamer.objects.filter(
+                passport_number__iexact=passport
+            )
+
+            if self.instance:
+                existing = existing.exclude(pk=self.instance.pk)
+
+            if existing.exists():
+                raise serializers.ValidationError({
+                    "passport_number": [
+                        "A Mutamer with this passport number already exists."
+                    ]
+                })
+
+        return attrs
 
 
 class UmrahGroupSerializer(serializers.ModelSerializer):
@@ -262,4 +380,3 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data.get("email", ""),
             password=validated_data["password"],
         )
-

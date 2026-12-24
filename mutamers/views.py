@@ -1,7 +1,9 @@
-
 from io import BytesIO
 import warnings
+import calendar
+from datetime import date
 
+from .mrz import parse_mrz
 from PIL import Image, UnidentifiedImageError
 
 from django.contrib import messages
@@ -19,7 +21,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
-
 
 from .models import Mutamer, UmrahGroup
 from .serializers import (
@@ -195,6 +196,22 @@ def _delete_passport_image(mutamer):
         mutamer.passport_image.delete(save=False)
         mutamer.passport_image = None
         mutamer.save(update_fields=["passport_image"])
+
+
+# --------------------------------------------------
+# Date helper
+# --------------------------------------------------
+
+def add_months(value, months):
+    month = value.month - 1 + months
+    year = value.year + month // 12
+    month = month % 12 + 1
+    day = min(
+        value.day,
+        calendar.monthrange(year, month)[1]
+    )
+
+    return date(year, month, day)
 
 
 # --------------------------------------------------
@@ -829,6 +846,22 @@ def group_add_mutamer(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    # Passport must be valid for at least six months
+    # after the group's departure date.
+    if mutamer.passport_expiry_date:
+        minimum_expiry_date = add_months(group.departure_date, 6)
+
+        if mutamer.passport_expiry_date < minimum_expiry_date:
+            return Response(
+                {
+                    "passport_expiry_date": [
+                        f"Passport must be valid until at least "
+                        f"{minimum_expiry_date.isoformat()}."
+                    ]
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
     mutamer.group = group
     mutamer.save(update_fields=["group"])
 
@@ -1126,3 +1159,48 @@ def group_detail_app(request, pk):
 
 def mutamers_app(request):
     return render(request, "app/mutamers.html")
+
+
+# --------------------------------------------------
+# Parse Passport MRZ API
+# --------------------------------------------------
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def parse_mrz_api(request):
+    line1 = request.data.get("line1")
+    line2 = request.data.get("line2")
+
+    if not line1 or not line2:
+        return Response(
+            {"mrz": ["Both MRZ lines are required."]},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    try:
+        parsed_data = parse_mrz(line1, line2)
+
+        expiry_date = date.fromisoformat(
+            parsed_data["passport_expiry_date"]
+        )
+
+        if expiry_date < timezone.localdate():
+            return Response(
+                {
+                    "mrz": [
+                        f"This passport expired on {expiry_date.isoformat()}."
+                    ]
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response(
+            parsed_data,
+            status=status.HTTP_200_OK
+        )
+
+    except ValueError as error:
+        return Response(
+            {"mrz": str(error).splitlines()},
+            status=status.HTTP_400_BAD_REQUEST
+        )
