@@ -122,9 +122,23 @@
                 <div id="activation-error"
                      class="alert alert-danger d-none"></div>
 
+                <!-- Add Mutamer and Import MRZ -->
+
                 <div class="card p-3 mb-4">
 
-                    <h5>Add Mutamer</h5>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+
+                        <h5 class="mb-0">Add Mutamer</h5>
+
+                        <button id="import-mrz-button"
+                                class="btn btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#import-mrz-modal">
+                            <i class="bi bi-file-earmark-text"></i>
+                            Import MRZ
+                        </button>
+
+                    </div>
 
                     <div class="input-group">
                         <select id="available-mutamers" class="form-select">
@@ -141,6 +155,8 @@
                          class="text-danger mt-2 d-none"></div>
 
                 </div>
+
+                <!-- Group Mutamers -->
 
                 <div class="card p-3">
 
@@ -178,7 +194,9 @@
 
 </div>
 
+
 <!-- Passport Upload Modal -->
+
 <div class="modal fade" id="passport-modal" tabindex="-1">
 
     <div class="modal-dialog">
@@ -256,17 +274,145 @@
 
 </div>
 
+
+<!-- Bulk MRZ Import Modal -->
+
+<div class="modal fade" id="import-mrz-modal" tabindex="-1">
+
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Import Mutamers using MRZ</h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <label for="mrz-import-text" class="form-label">
+                    Paste MRZ Text
+                </label>
+
+                <textarea id="mrz-import-text"
+                          class="form-control"
+                          rows="8"
+                          placeholder="Paste passport MRZ lines here..."></textarea>
+
+                <div class="text-muted small mt-2">
+                    Each passport must contain two MRZ lines.
+                    You can separate passports with blank lines.
+                    Maximum: 50 passports.
+                </div>
+
+                <div class="mt-3">
+                    <label for="mrz-import-file" class="form-label">
+                        Or upload a TXT file
+                    </label>
+
+                    <input type="file"
+                           id="mrz-import-file"
+                           class="form-control"
+                           accept=".txt,text/plain">
+                </div>
+
+                <div id="mrz-import-error"
+                     class="alert alert-danger d-none mt-3"></div>
+
+                <div id="mrz-import-results" class="d-none mt-4">
+
+                    <div class="row g-2 mb-3">
+
+                        <div class="col-md-4">
+                            <div class="alert alert-success mb-0">
+                                Created:
+                                <strong id="mrz-created">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="alert alert-primary mb-0">
+                                Updated:
+                                <strong id="mrz-updated">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="alert alert-danger mb-0">
+                                Failed:
+                                <strong id="mrz-failed">0</strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-bordered table-hover">
+
+                            <thead>
+                                <tr>
+                                    <th>Line</th>
+                                    <th>Passport Number</th>
+                                    <th>Name</th>
+                                    <th>Status</th>
+                                    <th>Reason</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="mrz-import-results-body"></tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                <button type="button"
+                        id="start-mrz-import-button"
+                        class="btn btn-primary">
+                    <i class="bi bi-upload"></i>
+                    Import Passports
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
 {% endblock %}
+
 
 {% block extra_css %}
+
 <link rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
 {% endblock %}
 
+
 {% block extra_js %}
+
 <script src="{% static 'js/api.js' %}" defer></script>
 <script src="{% static 'js/auth.js' %}" defer></script>
 <script src="{% static 'js/groups.js' %}" defer></script>
 <script src="{% static 'js/mutamers.js' %}" defer></script>
 <script src="{% static 'js/group-detail.js' %}" defer></script>
+
 {% endblock %}

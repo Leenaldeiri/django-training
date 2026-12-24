@@ -9,7 +9,10 @@ let passportModal = null;
 let previewObjectUrl = null;
 
 
-// Load group details
+// ==============================
+// Load Group Details
+// ==============================
+
 async function loadGroupDetails() {
     const loading = document.getElementById("group-loading");
     const content = document.getElementById("group-content");
@@ -50,11 +53,16 @@ async function loadGroupDetails() {
 }
 
 
-// Render group information
+// ==============================
+// Render Group Information
+// ==============================
+
 function renderGroupDetails(group) {
     document.getElementById("group-name").textContent = group.name;
+
     document.getElementById("departure-date").textContent =
         group.departure_date || "-";
+
     document.getElementById("return-date").textContent =
         group.return_date || "-";
 
@@ -65,8 +73,10 @@ function renderGroupDetails(group) {
 
     if (group.status === "active") {
         statusBadge.classList.add("bg-success");
+
     } else if (group.status === "draft") {
         statusBadge.classList.add("bg-warning", "text-dark");
+
     } else {
         statusBadge.classList.add("bg-primary");
     }
@@ -103,11 +113,21 @@ function renderGroupDetails(group) {
         activateButton.classList.add("d-none");
     }
 
+    // Import is not allowed for completed groups.
+    const importButton = document.getElementById("import-mrz-button");
+
+    if (importButton) {
+        importButton.disabled = group.status === "completed";
+    }
+
     renderMutamers(mutamers);
 }
 
 
+// ==============================
 // Render Mutamers
+// ==============================
+
 function renderMutamers(mutamers) {
     const tableBody = document.getElementById("mutamers-table-body");
     const emptyElement = document.getElementById("no-mutamers");
@@ -187,7 +207,10 @@ function renderMutamers(mutamers) {
 }
 
 
-// Load all available Mutamers from all API pages
+// ==============================
+// Load Available Mutamers
+// ==============================
+
 async function loadAvailableMutamers() {
     const select = document.getElementById("available-mutamers");
 
@@ -218,7 +241,10 @@ async function loadAvailableMutamers() {
 }
 
 
+// ==============================
 // Add Mutamer
+// ==============================
+
 async function handleAddMutamer() {
     const select = document.getElementById("available-mutamers");
     const errorElement = document.getElementById("add-mutamer-error");
@@ -254,7 +280,10 @@ async function handleAddMutamer() {
 }
 
 
+// ==============================
 // Remove Mutamer
+// ==============================
+
 async function handleRemoveMutamer(mutamerId) {
     if (!confirm("Remove this Mutamer from the group?")) {
         return;
@@ -276,7 +305,10 @@ async function handleRemoveMutamer(mutamerId) {
 }
 
 
-// Clear passport preview
+// ==============================
+// Passport Preview
+// ==============================
+
 function clearPassportPreview() {
     const preview = document.getElementById("passport-preview");
 
@@ -290,7 +322,10 @@ function clearPassportPreview() {
 }
 
 
-// Open passport upload modal
+// ==============================
+// Open Passport Upload Modal
+// ==============================
+
 function openPassportModal(mutamerId) {
     document.getElementById("upload-mutamer-id").value = mutamerId;
 
@@ -304,7 +339,10 @@ function openPassportModal(mutamerId) {
 }
 
 
-// Validate and preview passport image
+// ==============================
+// Validate Passport Image
+// ==============================
+
 function previewPassportFile(file) {
     const preview = document.getElementById("passport-preview");
     const errorElement = document.getElementById("upload-error");
@@ -348,7 +386,10 @@ function previewPassportFile(file) {
 }
 
 
-// Handle file input selection
+// ==============================
+// Handle Passport File Selection
+// ==============================
+
 function handlePassportFileChange(event) {
     const file = event.target.files[0];
 
@@ -356,7 +397,10 @@ function handlePassportFileChange(event) {
 }
 
 
-// Handle drag and drop
+// ==============================
+// Passport Drag and Drop
+// ==============================
+
 function setupPassportDragAndDrop() {
     const dropZone = document.getElementById("passport-drop-zone");
     const fileInput = document.getElementById("passport-file");
@@ -402,7 +446,10 @@ function setupPassportDragAndDrop() {
 }
 
 
-// Upload passport image
+// ==============================
+// Upload Passport Image
+// ==============================
+
 async function handlePassportUpload() {
     const mutamerId = document.getElementById("upload-mutamer-id").value;
     const fileInput = document.getElementById("passport-file");
@@ -440,7 +487,10 @@ async function handlePassportUpload() {
 }
 
 
-// Activate group
+// ==============================
+// Activate Group
+// ==============================
+
 async function handleActivateGroup() {
     const errorElement = document.getElementById("activation-error");
     const button = document.getElementById("activate-group-button");
@@ -472,8 +522,10 @@ async function handleActivateGroup() {
 
         if (Array.isArray(statusErrors)) {
             message = statusErrors.join(" ");
+
         } else if (statusErrors) {
             message = String(statusErrors);
+
         } else {
             message = error.message;
         }
@@ -487,7 +539,172 @@ async function handleActivateGroup() {
 }
 
 
-// Table actions
+// ==============================
+// Bulk MRZ Import
+// ==============================
+
+// Read MRZ text from the textarea or TXT file.
+async function getMRZImportText() {
+    const textArea = document.getElementById("mrz-import-text");
+    const fileInput = document.getElementById("mrz-import-file");
+
+    if (fileInput.files.length) {
+        return await fileInput.files[0].text();
+    }
+
+    return textArea.value;
+}
+
+
+// Display import error.
+function showMRZImportError(message) {
+    const errorElement = document.getElementById("mrz-import-error");
+
+    errorElement.textContent = message;
+    errorElement.classList.remove("d-none");
+}
+
+
+// Render the results returned by the API.
+function renderMRZImportResults(data) {
+    const resultsContainer = document.getElementById(
+        "mrz-import-results"
+    );
+
+    const resultsBody = document.getElementById(
+        "mrz-import-results-body"
+    );
+
+    document.getElementById("mrz-created").textContent =
+        data.created ?? 0;
+
+    document.getElementById("mrz-updated").textContent =
+        data.updated ?? 0;
+
+    document.getElementById("mrz-failed").textContent =
+        data.failed ?? 0;
+
+    resultsBody.textContent = "";
+
+    (data.results || []).forEach(result => {
+        const row = document.createElement("tr");
+
+        const lineCell = document.createElement("td");
+        lineCell.textContent = result.line ?? "-";
+        row.appendChild(lineCell);
+
+        const passportCell = document.createElement("td");
+        passportCell.textContent = result.passport_number || "-";
+        row.appendChild(passportCell);
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = result.name || "-";
+        row.appendChild(nameCell);
+
+        const statusCell = document.createElement("td");
+        const statusBadge = document.createElement("span");
+
+        statusBadge.className = "badge";
+
+        if (result.status === "created") {
+            statusBadge.classList.add("bg-success");
+            statusBadge.textContent = "Created";
+
+        } else if (result.status === "updated") {
+            statusBadge.classList.add("bg-primary");
+            statusBadge.textContent = "Updated";
+
+        } else {
+            statusBadge.classList.add("bg-danger");
+            statusBadge.textContent = "Failed";
+        }
+
+        statusCell.appendChild(statusBadge);
+        row.appendChild(statusCell);
+
+        const reasonCell = document.createElement("td");
+
+        reasonCell.textContent = Array.isArray(result.errors)
+            ? result.errors.join(" ")
+            : "";
+
+        row.appendChild(reasonCell);
+
+        resultsBody.appendChild(row);
+    });
+
+    resultsContainer.classList.remove("d-none");
+}
+
+
+// Submit bulk MRZ import.
+async function handleMRZImport() {
+    const button = document.getElementById(
+        "start-mrz-import-button"
+    );
+
+    const errorElement = document.getElementById(
+        "mrz-import-error"
+    );
+
+    const resultsContainer = document.getElementById(
+        "mrz-import-results"
+    );
+
+    errorElement.classList.add("d-none");
+    resultsContainer.classList.add("d-none");
+
+    button.disabled = true;
+    button.textContent = "Importing...";
+
+    try {
+        const mrzText = await getMRZImportText();
+
+        if (!mrzText.trim()) {
+            throw new Error(
+                "Please paste MRZ text or select a TXT file."
+            );
+        }
+
+        const data = await apiRequest(
+            `groups/${currentGroupId}/import-mrz/`,
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    mrz_text: mrzText
+                })
+            }
+        );
+
+        renderMRZImportResults(data);
+
+        // Refresh group details and passport progress
+        // without reloading the browser page.
+        await loadGroupDetails();
+
+        // Clear the input after a successful API response.
+        document.getElementById("mrz-import-text").value = "";
+        document.getElementById("mrz-import-file").value = "";
+
+    } catch (error) {
+        showMRZImportError(
+            error.data?.detail ||
+            error.message ||
+            "MRZ import failed."
+        );
+
+    } finally {
+        button.disabled = false;
+        button.innerHTML =
+            '<i class="bi bi-upload"></i> Import Passports';
+    }
+}
+
+
+// ==============================
+// Table Actions
+// ==============================
+
 function handleMutamersTableClick(event) {
     const button = event.target.closest("button[data-action]");
 
@@ -508,7 +725,10 @@ function handleMutamersTableClick(event) {
 }
 
 
-// Initialize page
+// ==============================
+// Initialize Page
+// ==============================
+
 document.addEventListener("DOMContentLoaded", () => {
     const pathParts = window.location.pathname
         .split("/")
@@ -536,6 +756,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("activate-group-button")
         .addEventListener("click", handleActivateGroup);
+
+    // Bulk MRZ Import
+    const importButton = document.getElementById(
+        "start-mrz-import-button"
+    );
+
+    if (importButton) {
+        importButton.addEventListener("click", handleMRZImport);
+    }
 
     setupPassportDragAndDrop();
 

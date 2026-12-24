@@ -847,8 +847,6 @@ def group_add_mutamer(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Passport must be valid for at least six months
-    # after the group's departure date.
     if mutamer.passport_expiry_date:
         minimum_expiry_date = add_months(group.departure_date, 6)
 
@@ -1169,6 +1167,7 @@ def mutamers_app(request):
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def parse_mrz_api(request):
+
     line1 = request.data.get("line1")
     line2 = request.data.get("line2")
 
@@ -1185,7 +1184,6 @@ def parse_mrz_api(request):
             parsed_data["passport_expiry_date"]
         )
 
-        # Check expiry without blocking MRZ data parsing.
         is_expired = expiry_date < timezone.localdate()
 
         return Response(
@@ -1205,3 +1203,186 @@ def parse_mrz_api(request):
             {"mrz": str(error).splitlines()},
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+# --------------------------------------------------
+# Bulk MRZ Import API - Task 14 Part 5
+# --------------------------------------------------
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def import_mrz(request, pk):
+
+    group = _get_user_group_queryset(
+        request.user
+    ).filter(pk=pk).first()
+
+    if not group:
+        return Response(
+            {"detail": "Group not found."},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    if group.status == "completed":
+        return Response(
+            {"detail": "Cannot import Mutamers into a completed group."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    mrz_text = request.data.get(
+        "mrz_text",
+        request.data.get("text", "")
+    )
+
+    if not isinstance(mrz_text, str) or not mrz_text.strip():
+        return Response(
+            {"detail": "MRZ text is required."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    lines = [
+        (number, line.strip().upper())
+        for number, line in enumerate(
+            mrz_text.splitlines(),
+            start=1
+        )
+        if line.strip()
+    ]
+
+    passport_count = (len(lines) + 1) // 2
+
+    if passport_count > 50:
+        return Response(
+            {
+                "detail": (
+                    "You can import a maximum of "
+                    "50 passports at once."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    results = []
+    created = 0
+    failed = 0
+
+    for index in range(0, len(lines), 2):
+
+        line_number, line1 = lines[index]
+
+        passport_number = None
+        full_name = None
+
+        if index + 1 >= len(lines):
+
+            results.append({
+                "line": line_number,
+                "status": "failed",
+                "passport_number": None,
+                "name": None,
+                "errors": [
+                    "The second MRZ line is missing."
+                ]
+            })
+
+            failed += 1
+            continue
+
+        _, line2 = lines[index + 1]
+
+        try:
+            parsed_data = parse_mrz(line1, line2)
+
+            passport_number = parsed_data.get(
+                "passport_number"
+            )
+
+            full_name = parsed_data.get("full_name")
+
+            if group.status == "active":
+                raise ValueError(
+                    "Cannot import a Mutamer without "
+                    "a passport image into an active group."
+                )
+
+            expiry_date = date.fromisoformat(
+                parsed_data["passport_expiry_date"]
+            )
+
+            minimum_expiry_date = add_months(
+                group.departure_date,
+                6
+            )
+
+            if expiry_date < minimum_expiry_date:
+                raise ValueError(
+                    "Passport must be valid until at least "
+                    f"{minimum_expiry_date.isoformat()}."
+                )
+
+            serializer = MutamerSerializer(
+                data={
+                    "mrz_line1": line1,
+                    "mrz_line2": line2,
+                },
+                context={"request": request}
+            )
+
+            serializer.is_valid(raise_exception=True)
+
+            serializer.save(
+                created_by=request.user,
+                group=group
+            )
+
+            created += 1
+
+            results.append({
+                "line": line_number,
+                "status": "created",
+                "passport_number": passport_number,
+                "name": full_name,
+                "errors": []
+            })
+
+        except Exception as error:
+
+            failed += 1
+            errors = []
+
+            if hasattr(error, "detail"):
+
+                def collect_errors(value):
+                    if isinstance(value, dict):
+                        for item in value.values():
+                            collect_errors(item)
+
+                    elif isinstance(value, (list, tuple)):
+                        for item in value:
+                            collect_errors(item)
+
+                    else:
+                        errors.append(str(value))
+
+                collect_errors(error.detail)
+
+            else:
+                errors = [str(error)]
+
+            results.append({
+                "line": line_number,
+                "status": "failed",
+                "passport_number": passport_number,
+                "name": full_name,
+                "errors": errors
+            })
+
+    return Response(
+        {
+            "created": created,
+            "updated": 0,
+            "failed": failed,
+            "results": results,
+        },
+        status=status.HTTP_200_OK
+    )

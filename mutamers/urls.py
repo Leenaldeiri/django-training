@@ -23,4 +23,9 @@ urlpatterns = [
     path( "mutamers/parse-mrz/",
     views.parse_mrz_api,
     name="parse-mrz",),
+     path(
+    "groups/<int:pk>/import-mrz/",
+    views.import_mrz,
+    name="group-import-mrz",),
+
 ]
