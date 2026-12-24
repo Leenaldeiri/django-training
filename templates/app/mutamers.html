@@ -15,7 +15,6 @@
         </div>
 
         <nav class="sidebar-nav" aria-label="Main navigation">
-
             <a href="/app/" class="sidebar-link">
                 <i class="bi bi-grid" aria-hidden="true"></i>
                 <span>Dashboard</span>
@@ -31,7 +30,6 @@
                 <i class="bi bi-person" aria-hidden="true"></i>
                 <span>Mutamers</span>
             </a>
-
         </nav>
     </aside>
 
@@ -40,7 +38,6 @@
 
         <!-- Topbar -->
         <header class="app-topbar">
-
             <button id="sidebar-toggle"
                     class="sidebar-toggle"
                     type="button"
@@ -60,7 +57,6 @@
                     Logout
                 </button>
             </div>
-
         </header>
 
         <!-- Mutamers Content -->
@@ -68,7 +64,6 @@
 
             <!-- Page Heading -->
             <div class="d-flex justify-content-between align-items-center mb-4">
-
                 <div>
                     <h2>Mutamers</h2>
                     <p class="text-muted">
@@ -82,16 +77,13 @@
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     Add Mutamer
                 </button>
-
             </div>
 
             <!-- Search and Filter -->
             <div class="card p-3 mb-4">
-
                 <div class="row g-3">
 
                     <div class="col-md-8">
-
                         <label for="mutamer-search" class="form-label">
                             Search Mutamers
                         </label>
@@ -100,11 +92,9 @@
                                id="mutamer-search"
                                class="form-control"
                                placeholder="Search by name or passport number...">
-
                     </div>
 
                     <div class="col-md-4">
-
                         <label for="mutamer-image-filter"
                                class="form-label">
                             Filter by Passport Image
@@ -112,24 +102,18 @@
 
                         <select id="mutamer-image-filter"
                                 class="form-select">
-
                             <option value="">All Mutamers</option>
                             <option value="true">With Passport Image</option>
                             <option value="false">Without Passport Image</option>
-
                         </select>
-
                     </div>
 
                 </div>
-
             </div>
 
             <!-- Mutamers Table -->
             <div class="card p-3">
-
                 <div class="table-responsive">
-
                     <table class="table table-hover align-middle">
 
                         <thead>
@@ -139,24 +123,22 @@
                                 <th>Passport Number</th>
                                 <th>Nationality</th>
                                 <th>Date of Birth</th>
+                                <th>Passport Expiry</th>
                                 <th>Passport Image</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
 
                         <tbody id="mutamers-table-body">
-
                             <tr>
-                                <td colspan="7"
+                                <td colspan="8"
                                     class="text-center text-muted">
                                     Loading Mutamers...
                                 </td>
                             </tr>
-
                         </tbody>
 
                     </table>
-
                 </div>
 
                 <!-- Server Error and Retry -->
@@ -175,7 +157,6 @@
                            aria-hidden="true"></i>
                         Retry
                     </button>
-
                 </div>
 
                 <!-- Empty State -->
@@ -194,13 +175,10 @@
                     <button type="button"
                             class="btn btn-primary"
                             id="empty-add-mutamer-button">
-
                         <i class="bi bi-plus-circle me-1"
                            aria-hidden="true"></i>
                         Create your first Mutamer
-
                     </button>
-
                 </div>
 
                 <!-- Pagination -->
@@ -211,7 +189,6 @@
                     </small>
 
                     <div class="btn-group">
-
                         <button type="button"
                                 class="btn btn-outline-primary btn-sm"
                                 id="mutamers-previous-button"
@@ -231,11 +208,9 @@
                             <i class="bi bi-chevron-right"
                                aria-hidden="true"></i>
                         </button>
-
                     </div>
 
                 </div>
-
             </div>
 
             <!-- Add / Edit Mutamer Modal -->
@@ -245,12 +220,10 @@
                  aria-labelledby="mutamer-modal-title"
                  aria-hidden="true">
 
-                <div class="modal-dialog">
-
+                <div class="modal-dialog modal-lg">
                     <div class="modal-content">
 
                         <div class="modal-header">
-
                             <h5 class="modal-title"
                                 id="mutamer-modal-title">
                                 Add New Mutamer
@@ -261,16 +234,103 @@
                                     data-bs-dismiss="modal"
                                     aria-label="Close">
                             </button>
-
                         </div>
 
                         <form id="mutamer-form">
 
                             <div class="modal-body">
 
+                                <!-- Passport MRZ -->
+                                <div class="card border-primary mb-4">
+                                    <div class="card-body">
+
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <h6 class="card-title mb-0">
+                                                <i class="bi bi-passport me-1"
+                                                   aria-hidden="true"></i>
+                                                Passport MRZ
+                                            </h6>
+
+                                            <span id="mutamer-mrz-success"
+                                                  class="text-success d-none"
+                                                  aria-live="polite">
+                                                <i class="bi bi-check-circle-fill"
+                                                   aria-hidden="true"></i>
+                                                MRZ verified
+                                            </span>
+                                        </div>
+
+                                        <p class="text-muted small">
+                                            Paste or type the two MRZ lines
+                                            from the bottom of the passport.
+                                            Each line must contain 44 characters.
+                                        </p>
+
+                                        <!-- MRZ Line 1 -->
+                                        <div class="mb-3">
+                                            <label for="mutamer-mrz-line1"
+                                                   class="form-label">
+                                                MRZ Line 1
+                                            </label>
+
+                                            <input type="text"
+                                                   id="mutamer-mrz-line1"
+                                                   class="form-control font-monospace"
+                                                   maxlength="88"
+                                                   autocomplete="off"
+                                                   spellcheck="false"
+                                                   placeholder="P&lt;...">
+
+                                            <div class="d-flex justify-content-between">
+                                                <small class="text-muted">
+                                                    Enter 44 characters
+                                                </small>
+
+                                                <small id="mutamer-mrz-line1-count"
+                                                       class="text-muted">
+                                                    0 / 44
+                                                </small>
+                                            </div>
+                                        </div>
+
+                                        <!-- MRZ Line 2 -->
+                                        <div class="mb-2">
+                                            <label for="mutamer-mrz-line2"
+                                                   class="form-label">
+                                                MRZ Line 2
+                                            </label>
+
+                                            <input type="text"
+                                                   id="mutamer-mrz-line2"
+                                                   class="form-control font-monospace"
+                                                   maxlength="44"
+                                                   autocomplete="off"
+                                                   spellcheck="false"
+                                                   placeholder="Passport details...">
+
+                                            <div class="d-flex justify-content-between">
+                                                <small class="text-muted">
+                                                    Enter 44 characters
+                                                </small>
+
+                                                <small id="mutamer-mrz-line2-count"
+                                                       class="text-muted">
+                                                    0 / 44
+                                                </small>
+                                            </div>
+                                        </div>
+
+                                        <!-- MRZ Error -->
+                                        <div id="mutamer-mrz-error"
+                                             class="text-danger small mt-2 d-none"
+                                             role="alert">
+                                        </div>
+
+                                    </div>
+                                </div>
+
                                 <!-- Full Name -->
                                 <div class="mb-3">
-
                                     <label for="mutamer-full-name"
                                            class="form-label">
                                         Full Name
@@ -285,12 +345,37 @@
                                     <div id="mutamer-full-name-error"
                                          class="text-danger small">
                                     </div>
+                                </div>
 
+                                <!-- Surname and Given Names -->
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-surname"
+                                               class="form-label">
+                                            Surname
+                                        </label>
+
+                                        <input type="text"
+                                               id="mutamer-surname"
+                                               class="form-control"
+                                               maxlength="100">
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-given-names"
+                                               class="form-label">
+                                            Given Names
+                                        </label>
+
+                                        <input type="text"
+                                               id="mutamer-given-names"
+                                               class="form-control"
+                                               maxlength="100">
+                                    </div>
                                 </div>
 
                                 <!-- Passport Number -->
                                 <div class="mb-3">
-
                                     <label for="mutamer-passport-number"
                                            class="form-label">
                                         Passport Number
@@ -305,46 +390,98 @@
                                     <div id="mutamer-passport-number-error"
                                          class="text-danger small">
                                     </div>
-
                                 </div>
 
-                                <!-- Nationality -->
-                                <div class="mb-3">
+                                <!-- Nationality and Issuing Country -->
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-nationality"
+                                               class="form-label">
+                                            Nationality
+                                        </label>
 
-                                    <label for="mutamer-nationality"
-                                           class="form-label">
-                                        Nationality
-                                    </label>
+                                        <input type="text"
+                                               id="mutamer-nationality"
+                                               class="form-control"
+                                               maxlength="100"
+                                               required>
 
-                                    <input type="text"
-                                           id="mutamer-nationality"
-                                           class="form-control"
-                                           maxlength="100"
-                                           required>
-
-                                    <div id="mutamer-nationality-error"
-                                         class="text-danger small">
+                                        <div id="mutamer-nationality-error"
+                                             class="text-danger small">
+                                        </div>
                                     </div>
 
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-issuing-country"
+                                               class="form-label">
+                                            Issuing Country
+                                        </label>
+
+                                        <input type="text"
+                                               id="mutamer-issuing-country"
+                                               class="form-control"
+                                               maxlength="3">
+                                    </div>
                                 </div>
 
-                                <!-- Date of Birth -->
-                                <div class="mb-3">
+                                <!-- Date of Birth and Sex -->
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-date-of-birth"
+                                               class="form-label">
+                                            Date of Birth
+                                        </label>
 
-                                    <label for="mutamer-date-of-birth"
-                                           class="form-label">
-                                        Date of Birth
-                                    </label>
+                                        <input type="date"
+                                               id="mutamer-date-of-birth"
+                                               class="form-control"
+                                               required>
 
-                                    <input type="date"
-                                           id="mutamer-date-of-birth"
-                                           class="form-control"
-                                           required>
-
-                                    <div id="mutamer-date-of-birth-error"
-                                         class="text-danger small">
+                                        <div id="mutamer-date-of-birth-error"
+                                             class="text-danger small">
+                                        </div>
                                     </div>
 
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-sex"
+                                               class="form-label">
+                                            Sex
+                                        </label>
+
+                                        <select id="mutamer-sex"
+                                                class="form-select">
+                                            <option value="">Select</option>
+                                            <option value="M">Male</option>
+                                            <option value="F">Female</option>
+                                            <option value="X">Unspecified</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Passport Expiry and Personal Number -->
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-passport-expiry-date"
+                                               class="form-label">
+                                            Passport Expiry Date
+                                        </label>
+
+                                        <input type="date"
+                                               id="mutamer-passport-expiry-date"
+                                               class="form-control">
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
+                                        <label for="mutamer-personal-number"
+                                               class="form-label">
+                                            Personal Number
+                                        </label>
+
+                                        <input type="text"
+                                               id="mutamer-personal-number"
+                                               class="form-control"
+                                               maxlength="20">
+                                    </div>
                                 </div>
 
                                 <!-- General Error -->
@@ -356,7 +493,6 @@
                             </div>
 
                             <div class="modal-footer">
-
                                 <button type="button"
                                         class="btn btn-secondary"
                                         data-bs-dismiss="modal">
@@ -368,21 +504,16 @@
                                         id="save-mutamer-button">
                                     Save Mutamer
                                 </button>
-
                             </div>
 
                         </form>
 
                     </div>
-
                 </div>
-
             </div>
 
         </section>
-
     </div>
-
 </div>
 
 {% endblock %}
@@ -391,6 +522,19 @@
 
 <link rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+    #mutamer-mrz-line1,
+    #mutamer-mrz-line2 {
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    #mutamer-mrz-success {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+</style>
 
 {% endblock %}
 

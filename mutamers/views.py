@@ -1,3 +1,4 @@
+
 from io import BytesIO
 import warnings
 import calendar
@@ -1184,18 +1185,18 @@ def parse_mrz_api(request):
             parsed_data["passport_expiry_date"]
         )
 
-        if expiry_date < timezone.localdate():
-            return Response(
-                {
-                    "mrz": [
-                        f"This passport expired on {expiry_date.isoformat()}."
-                    ]
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        # Check expiry without blocking MRZ data parsing.
+        is_expired = expiry_date < timezone.localdate()
 
         return Response(
-            parsed_data,
+            {
+                **parsed_data,
+                "is_expired": is_expired,
+                "expiry_message": (
+                    f"This passport expired on {expiry_date.isoformat()}."
+                    if is_expired else None
+                ),
+            },
             status=status.HTTP_200_OK
         )
 

@@ -52,6 +52,18 @@ async function createMutamer(mutamerData) {
 }
 
 
+// Parse passport MRZ lines
+async function parseMutamerMRZ(line1, line2) {
+    return await apiRequest("mutamers/parse-mrz/", {
+        method: "POST",
+        body: JSON.stringify({
+            line1: line1,
+            line2: line2,
+        }),
+    });
+}
+
+
 // Update a Mutamer (full update)
 async function updateMutamer(mutamerId, mutamerData) {
     return await apiRequest(`mutamers/${mutamerId}/`, {
