@@ -1,4 +1,6 @@
+
 from django.contrib import admin
+
 from .models import Mutamer, UmrahGroup
 
 
@@ -20,11 +22,61 @@ class UmrahGroupAdmin(admin.ModelAdmin):
 class MutamerAdmin(admin.ModelAdmin):
     list_display = (
         "full_name",
+        "surname",
+        "given_names",
         "passport_number",
         "nationality",
-        "date_of_birth",
+        "sex",
+        "issuing_country",
+        "passport_expiry_date",
         "group",
         "created_at",
     )
-    list_filter = ("group", "nationality")
-    search_fields = ("full_name", "passport_number")
+
+    list_filter = (
+        "group",
+        "nationality",
+        "sex",
+        "issuing_country",
+    )
+
+    search_fields = (
+        "full_name",
+        "surname",
+        "given_names",
+        "passport_number",
+        "personal_number",
+    )
+
+    fieldsets = (
+        ("Personal Information", {
+            "fields": (
+                "full_name",
+                "surname",
+                "given_names",
+                "sex",
+                "nationality",
+            )
+        }),
+        ("Passport Information", {
+            "fields": (
+                "passport_number",
+                "issuing_country",
+                "passport_expiry_date",
+                "personal_number",
+                "passport_image",
+            )
+        }),
+        ("MRZ Information", {
+            "fields": (
+                "mrz_line1",
+                "mrz_line2",
+            )
+        }),
+        ("Group Information", {
+            "fields": (
+                "group",
+                "created_by",
+            )
+        }),
+    )

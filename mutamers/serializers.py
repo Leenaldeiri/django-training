@@ -22,6 +22,17 @@ class MutamerSerializer(serializers.ModelSerializer):
             "passport_number",
             "nationality",
             "date_of_birth",
+
+            # New MRZ fields
+            "surname",
+            "given_names",
+            "sex",
+            "issuing_country",
+            "passport_expiry_date",
+            "personal_number",
+            "mrz_line1",
+            "mrz_line2",
+
             "group",
             "created_at",
             "passport_image_url",
@@ -251,3 +262,4 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data.get("email", ""),
             password=validated_data["password"],
         )
+
