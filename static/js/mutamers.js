@@ -1,7 +1,7 @@
 
-// ==============================
-// Mutamers API
-// ==============================
+ // ==============================
+ // Mutamers API
+ // ==============================
 
 // Get Mutamers with search, filters, and pagination
 async function getMutamers(params = {}) {
@@ -79,6 +79,23 @@ async function patchMutamer(mutamerId, mutamerData) {
         method: "PATCH",
         body: JSON.stringify(mutamerData),
     });
+}
+
+
+// Update an existing Mutamer using MRZ data
+async function updateExistingMutamerFromMRZ(existingMutamer, mrzData) {
+    if (!existingMutamer || !existingMutamer.id) {
+        throw new Error("Existing Mutamer information is missing.");
+    }
+
+    const {
+        existing_mutamer,
+        is_expired,
+        expiry_message,
+        ...mutamerData
+    } = mrzData;
+
+    return await patchMutamer(existingMutamer.id, mutamerData);
 }
 
 

@@ -1,4 +1,3 @@
-
 // ==============================
 // Mutamers Page
 // ==============================
@@ -11,6 +10,7 @@ let isAdmin = false;
 let mrzTimeout = null;
 let mrzRequestId = 0;
 let lastParsedMRZData = null;
+let existingMutamerFromMRZ = null;
 
 
 // ==============================
@@ -256,6 +256,138 @@ function fillMutamerFieldsFromMRZ(data) {
 
 
 // ==============================
+// Existing Mutamer Warning
+// ==============================
+
+function getDuplicatePassportWarning() {
+    let warning = document.getElementById("duplicate-passport-warning");
+
+    if (warning) return warning;
+
+    warning = document.createElement("div");
+    warning.id = "duplicate-passport-warning";
+    warning.className = "alert alert-warning d-none mt-3";
+
+    const message = document.createElement("p");
+    message.id = "duplicate-passport-message";
+    message.className = "mb-2";
+
+    const actions = document.createElement("div");
+    actions.className = "d-flex gap-2";
+
+    const updateButton = document.createElement("button");
+    updateButton.type = "button";
+    updateButton.className = "btn btn-warning btn-sm";
+    updateButton.textContent = "Update";
+    updateButton.addEventListener("click", handleExistingMutamerUpdate);
+
+    const cancelButton = document.createElement("button");
+    cancelButton.type = "button";
+    cancelButton.className = "btn btn-secondary btn-sm";
+    cancelButton.textContent = "Cancel";
+    cancelButton.addEventListener("click", handleExistingMutamerCancel);
+
+    actions.append(updateButton, cancelButton);
+    warning.append(message, actions);
+
+    const successElement = document.getElementById("mutamer-mrz-success");
+
+    if (successElement) {
+        successElement.insertAdjacentElement("afterend", warning);
+    }
+
+    return warning;
+}
+
+
+function showDuplicatePassportWarning(existingMutamer) {
+    existingMutamerFromMRZ = existingMutamer;
+
+    const warning = getDuplicatePassportWarning();
+    const message = document.getElementById("duplicate-passport-message");
+
+    if (message) {
+        message.textContent =
+            `This passport already exists for ${existingMutamer.full_name}. ` +
+            "Update his data from this MRZ?";
+    }
+
+    warning.classList.remove("d-none");
+}
+
+
+function hideDuplicatePassportWarning() {
+    const warning = document.getElementById("duplicate-passport-warning");
+
+    warning?.classList.add("d-none");
+    existingMutamerFromMRZ = null;
+}
+
+
+async function handleExistingMutamerUpdate() {
+    if (!existingMutamerFromMRZ) return;
+
+    const warning = document.getElementById("duplicate-passport-warning");
+    const updateButton = warning?.querySelector(".btn-warning");
+
+    if (updateButton?.disabled) return;
+
+    if (updateButton) {
+        updateButton.disabled = true;
+        updateButton.textContent = "Updating...";
+    }
+
+    const mutamerData = {
+        full_name: document.getElementById("mutamer-full-name").value.trim(),
+        surname: document.getElementById("mutamer-surname").value.trim(),
+        given_names: document.getElementById("mutamer-given-names").value.trim(),
+        passport_number: document.getElementById("mutamer-passport-number").value.trim(),
+        nationality: document.getElementById("mutamer-nationality").value.trim(),
+        date_of_birth: document.getElementById("mutamer-date-of-birth").value,
+        sex: document.getElementById("mutamer-sex").value,
+        issuing_country: document.getElementById("mutamer-issuing-country").value.trim(),
+        passport_expiry_date:
+            document.getElementById("mutamer-passport-expiry-date").value || null,
+        personal_number:
+            document.getElementById("mutamer-personal-number").value.trim(),
+        mrz_line1: getMRZLine1(),
+        mrz_line2: getMRZLine2(),
+    };
+
+    try {
+        await patchMutamer(existingMutamerFromMRZ.id, mutamerData);
+
+        showToast("Mutamer updated successfully.", "success");
+        hideDuplicatePassportWarning();
+        mutamerModal.hide();
+
+        document.getElementById("mutamer-form").reset();
+        resetMRZInputs();
+        editingMutamerId = null;
+
+        await loadMutamers(1);
+
+    } catch (error) {
+        console.error("Error updating existing Mutamer:", error);
+        showToast(error.message || "Could not update Mutamer.", "error");
+
+    } finally {
+        if (updateButton) {
+            updateButton.disabled = false;
+            updateButton.textContent = "Update";
+        }
+    }
+}
+
+
+function handleExistingMutamerCancel() {
+    clearPreviousMRZData();
+    hideDuplicatePassportWarning();
+    resetMRZInputs();
+}
+
+
+// ==============================
 // Parse MRZ
 // ==============================
 
@@ -291,6 +423,12 @@ async function handleMRZParsing() {
         // Fill all fields even if the passport has expired.
         fillMutamerFieldsFromMRZ(data);
 
+        if (data.existing_mutamer) {
+            showDuplicatePassportWarning(data.existing_mutamer);
+        } else {
+            hideDuplicatePassportWarning();
+        }
+
         const successElement = document.getElementById(
             "mutamer-mrz-success"
         );
@@ -313,6 +451,7 @@ async function handleMRZParsing() {
         console.error("MRZ parsing failed:", error);
 
         clearPreviousMRZData();
+        hideDuplicatePassportWarning();
 
         const errorData = error.data;
         let message = error.message || "Could not read passport MRZ.";
@@ -454,6 +593,7 @@ function resetMRZInputs() {
 
     updateMRZCounters();
     clearMRZMessage();
+    hideDuplicatePassportWarning();
 }
 
 

@@ -234,6 +234,7 @@ class MutamerSerializer(serializers.ModelSerializer):
                 passport_number__iexact=passport
             )
 
+            # Exclude the current Mutamer during updates
             if self.instance:
                 existing = existing.exclude(pk=self.instance.pk)
 

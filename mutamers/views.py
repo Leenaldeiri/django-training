@@ -1161,7 +1161,7 @@ def mutamers_app(request):
 
 
 # --------------------------------------------------
-# Parse Passport MRZ API
+# Parse Passport MRZ API - Task 14 Part 6
 # --------------------------------------------------
 
 @api_view(["POST"])
@@ -1170,6 +1170,15 @@ def parse_mrz_api(request):
 
     line1 = request.data.get("line1")
     line2 = request.data.get("line2")
+
+    if not isinstance(line1, str) or not isinstance(line2, str):
+        return Response(
+            {"mrz": ["Both MRZ lines are required."]},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    line1 = line1.strip().upper()
+    line2 = line2.strip().upper()
 
     if not line1 or not line2:
         return Response(
@@ -1180,33 +1189,76 @@ def parse_mrz_api(request):
     try:
         parsed_data = parse_mrz(line1, line2)
 
+        passport_number = parsed_data.get("passport_number")
+
+        if not passport_number:
+            return Response(
+                {"mrz": ["Could not extract passport number."]},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        response_data = {
+            **parsed_data,
+            "is_expired": False,
+            "expiry_message": None,
+        }
+
+        # Find an existing Mutamer with the same passport number
+        existing_mutamer = (
+            Mutamer.objects
+            .select_related("group", "created_by")
+            .filter(passport_number=passport_number)
+            .first()
+        )
+
+        if existing_mutamer:
+
+            # Only return details if the current user can access this Mutamer
+            accessible_mutamer = _get_accessible_mutamer(
+                request.user,
+                existing_mutamer.id
+            )
+
+            if not accessible_mutamer:
+                return Response(
+                    {
+                        "detail": "This passport is already registered."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            response_data["existing_mutamer"] = {
+                "id": accessible_mutamer.id,
+                "full_name": accessible_mutamer.full_name,
+            }
+
         expiry_date = date.fromisoformat(
             parsed_data["passport_expiry_date"]
         )
 
         is_expired = expiry_date < timezone.localdate()
 
+        response_data["is_expired"] = is_expired
+
+        if is_expired:
+            response_data["expiry_message"] = (
+                f"This passport expired on {expiry_date.isoformat()}."
+            )
+
         return Response(
-            {
-                **parsed_data,
-                "is_expired": is_expired,
-                "expiry_message": (
-                    f"This passport expired on {expiry_date.isoformat()}."
-                    if is_expired else None
-                ),
-            },
+            response_data,
             status=status.HTTP_200_OK
         )
 
     except ValueError as error:
         return Response(
-            {"mrz": str(error).splitlines()},
+            {"mrz": [str(error)]},
             status=status.HTTP_400_BAD_REQUEST
         )
 
 
 # --------------------------------------------------
-# Bulk MRZ Import API - Task 14 Part 5
+# Bulk MRZ Import API - Task 14 Part 5 & 6
 # --------------------------------------------------
 
 @api_view(["POST"])
@@ -1264,6 +1316,7 @@ def import_mrz(request, pk):
 
     results = []
     created = 0
+    updated = 0
     failed = 0
 
     for index in range(0, len(lines), 2):
@@ -1293,16 +1346,15 @@ def import_mrz(request, pk):
         try:
             parsed_data = parse_mrz(line1, line2)
 
-            passport_number = parsed_data.get(
-                "passport_number"
-            )
+            passport_number = (
+                parsed_data.get("passport_number") or ""
+            ).strip().upper()
 
             full_name = parsed_data.get("full_name")
 
-            if group.status == "active":
+            if not passport_number:
                 raise ValueError(
-                    "Cannot import a Mutamer without "
-                    "a passport image into an active group."
+                    "Could not extract passport number."
                 )
 
             expiry_date = date.fromisoformat(
@@ -1320,30 +1372,100 @@ def import_mrz(request, pk):
                     f"{minimum_expiry_date.isoformat()}."
                 )
 
-            serializer = MutamerSerializer(
-                data={
-                    "mrz_line1": line1,
-                    "mrz_line2": line2,
-                },
-                context={"request": request}
-            )
+            # Check whether this passport already exists
+            existing_mutamer = Mutamer.objects.filter(
+                passport_number__iexact=passport_number
+            ).first()
 
-            serializer.is_valid(raise_exception=True)
+            if existing_mutamer:
 
-            serializer.save(
-                created_by=request.user,
-                group=group
-            )
+                # Only update Mutamers accessible to this user
+                existing_mutamer = _get_accessible_mutamer(
+                    request.user,
+                    existing_mutamer.id
+                )
 
-            created += 1
+                if not existing_mutamer:
+                    raise ValueError(
+                        "This passport is already registered."
+                    )
 
-            results.append({
-                "line": line_number,
-                "status": "created",
-                "passport_number": passport_number,
-                "name": full_name,
-                "errors": []
-            })
+                # Do not move a Mutamer from another group
+                if (
+                    existing_mutamer.group_id
+                    and existing_mutamer.group_id != group.id
+                ):
+                    raise ValueError(
+                        "Mutamer is already in another group."
+                    )
+
+                # Active groups require an existing passport image
+                if (
+                    group.status == "active"
+                    and not existing_mutamer.passport_image
+                ):
+                    raise ValueError(
+                        "Cannot update a Mutamer without "
+                        "a passport image in an active group."
+                    )
+
+                serializer = MutamerSerializer(
+                    existing_mutamer,
+                    data={
+                        "mrz_line1": line1,
+                        "mrz_line2": line2,
+                    },
+                    partial=True,
+                    context={"request": request}
+                )
+
+                serializer.is_valid(raise_exception=True)
+
+                serializer.save(group=group)
+
+                updated += 1
+
+                results.append({
+                    "line": line_number,
+                    "status": "updated",
+                    "passport_number": passport_number,
+                    "name": full_name,
+                    "errors": []
+                })
+
+            else:
+
+                # New Mutamers cannot be imported into active groups
+                if group.status == "active":
+                    raise ValueError(
+                        "Cannot import a Mutamer without "
+                        "a passport image into an active group."
+                    )
+
+                serializer = MutamerSerializer(
+                    data={
+                        "mrz_line1": line1,
+                        "mrz_line2": line2,
+                    },
+                    context={"request": request}
+                )
+
+                serializer.is_valid(raise_exception=True)
+
+                serializer.save(
+                    created_by=request.user,
+                    group=group
+                )
+
+                created += 1
+
+                results.append({
+                    "line": line_number,
+                    "status": "created",
+                    "passport_number": passport_number,
+                    "name": full_name,
+                    "errors": []
+                })
 
         except Exception as error:
 
@@ -1380,7 +1502,7 @@ def import_mrz(request, pk):
     return Response(
         {
             "created": created,
-            "updated": 0,
+            "updated": updated,
             "failed": failed,
             "results": results,
         },
