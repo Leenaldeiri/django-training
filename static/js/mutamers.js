@@ -1,7 +1,7 @@
 
  // ==============================
- // Mutamers API
- // ==============================
+// Mutamers API
+// ==============================
 
 // Get Mutamers with search, filters, and pagination
 async function getMutamers(params = {}) {
@@ -34,6 +34,12 @@ async function getMutamers(params = {}) {
         : "mutamers/";
 
     return await apiRequest(endpoint);
+}
+
+
+// Get available nationalities for the current user
+async function getMutamerNationalities() {
+    return await apiRequest("mutamers/nationalities/");
 }
 
 

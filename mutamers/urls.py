@@ -27,5 +27,8 @@ urlpatterns = [
     "groups/<int:pk>/import-mrz/",
     views.import_mrz,
     name="group-import-mrz",),
-
+    path("mutamers/nationalities/",
+    views.mutamer_nationalities,
+    name="mutamer-nationalities",
+),
 ]

@@ -5,6 +5,7 @@ import calendar
 from datetime import date
 
 from .mrz import parse_mrz
+from .countries import get_country_name
 from PIL import Image, UnidentifiedImageError
 
 from django.contrib import messages
@@ -530,6 +531,45 @@ def mutamer_list(request):
     )
 
 
+# --------------------------------------------------
+# Mutamer Nationalities API - Task 14 Part 7
+# --------------------------------------------------
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def mutamer_nationalities(request):
+
+    qs = Mutamer.objects.all()
+
+    if not _is_admin(request.user):
+        qs = qs.filter(
+            Q(created_by=request.user) |
+            Q(group__created_by=request.user)
+        )
+
+    nationalities = (
+        qs.exclude(nationality__isnull=True)
+        .exclude(nationality__exact="")
+        .values("nationality")
+        .annotate(count=Count("id"))
+        .order_by("nationality")
+    )
+
+    data = [
+        {
+            "code": item["nationality"],
+            "name": get_country_name(item["nationality"]),
+            "count": item["count"],
+        }
+        for item in nationalities
+    ]
+
+    return Response(
+        data,
+        status=status.HTTP_200_OK
+    )
+
+
 @api_view(["GET", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def mutamer_detail(request, pk):
@@ -894,8 +934,8 @@ def group_remove_mutamer(request, pk):
 
     if not id_serializer.is_valid():
         return Response(
-            id_serializer.errors,
-            status=status.HTTP_400_BAD_REQUEST
+        id_serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
         )
 
     mutamer_id = id_serializer.validated_data["mutamer_id"]
@@ -1073,6 +1113,36 @@ def dashboard_stats(request):
 
     total_mutamers = mutamers.count()
 
+    # Mutamers by nationality - Top 5 + Other
+    nationality_counts = list(
+        mutamers.exclude(nationality__isnull=True)
+        .exclude(nationality__exact="")
+        .values("nationality")
+        .annotate(count=Count("id"))
+        .order_by("-count", "nationality")
+    )
+
+    top_nationalities = nationality_counts[:5]
+
+    other_count = sum(
+        item["count"]
+        for item in nationality_counts[5:]
+    )
+
+    mutamers_by_nationality = [
+        {
+            "name": get_country_name(item["nationality"]),
+            "count": item["count"],
+        }
+        for item in top_nationalities
+    ]
+
+    if other_count:
+        mutamers_by_nationality.append({
+            "name": "Other",
+            "count": other_count,
+        })
+
     missing_passports = mutamers.filter(
         Q(passport_image="")
         | Q(passport_image__isnull=True)
@@ -1122,6 +1192,7 @@ def dashboard_stats(request):
             "uploaded_passports": uploaded_passports,
             "missing_passports": missing_passports,
             "groups_by_status": groups_by_status,
+            "mutamers_by_nationality": mutamers_by_nationality,
             "attention_groups": attention_data,
         },
         status=status.HTTP_200_OK
@@ -1203,7 +1274,6 @@ def parse_mrz_api(request):
             "expiry_message": None,
         }
 
-        # Find an existing Mutamer with the same passport number
         existing_mutamer = (
             Mutamer.objects
             .select_related("group", "created_by")
@@ -1213,7 +1283,6 @@ def parse_mrz_api(request):
 
         if existing_mutamer:
 
-            # Only return details if the current user can access this Mutamer
             accessible_mutamer = _get_accessible_mutamer(
                 request.user,
                 existing_mutamer.id
@@ -1372,14 +1441,12 @@ def import_mrz(request, pk):
                     f"{minimum_expiry_date.isoformat()}."
                 )
 
-            # Check whether this passport already exists
             existing_mutamer = Mutamer.objects.filter(
                 passport_number__iexact=passport_number
             ).first()
 
             if existing_mutamer:
 
-                # Only update Mutamers accessible to this user
                 existing_mutamer = _get_accessible_mutamer(
                     request.user,
                     existing_mutamer.id
@@ -1390,7 +1457,6 @@ def import_mrz(request, pk):
                         "This passport is already registered."
                     )
 
-                # Do not move a Mutamer from another group
                 if (
                     existing_mutamer.group_id
                     and existing_mutamer.group_id != group.id
@@ -1399,7 +1465,6 @@ def import_mrz(request, pk):
                         "Mutamer is already in another group."
                     )
 
-                # Active groups require an existing passport image
                 if (
                     group.status == "active"
                     and not existing_mutamer.passport_image
@@ -1435,7 +1500,6 @@ def import_mrz(request, pk):
 
             else:
 
-                # New Mutamers cannot be imported into active groups
                 if group.status == "active":
                     raise ValueError(
                         "Cannot import a Mutamer without "

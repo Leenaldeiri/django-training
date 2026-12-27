@@ -1,6 +1,8 @@
+
 // Store chart instances to prevent duplicate charts
 let groupsChart = null;
 let passportsChart = null;
+let nationalityChart = null;
 
 
 // Load dashboard statistics from the API
@@ -107,6 +109,48 @@ function renderPassportsChart(data) {
 }
 
 
+// Render mutamers by nationality chart
+function renderNationalityChart(data) {
+    const canvas = document.getElementById("nationality-chart");
+
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (nationalityChart) {
+        nationalityChart.destroy();
+    }
+
+    const nationalityData = data.mutamers_by_nationality || [];
+
+    nationalityChart = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: nationalityData.map(item => item.name),
+            datasets: [{
+                data: nationalityData.map(item => item.count),
+                backgroundColor: [
+                    "#0d6efd",
+                    "#198754",
+                    "#ffc107",
+                    "#dc3545",
+                    "#6f42c1",
+                    "#6c757d"
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+}
+
+
 // Render groups that need attention
 function renderAttentionGroups(groups) {
     const loading = document.getElementById("attention-loading");
@@ -161,6 +205,7 @@ async function initDashboard() {
         updateDashboardCards(data);
         renderGroupsChart(data);
         renderPassportsChart(data);
+        renderNationalityChart(data);
         renderAttentionGroups(data.attention_groups);
 
     } catch (error) {
@@ -183,6 +228,7 @@ async function initDashboard() {
 document.addEventListener("userAuthenticated", () => {
     initDashboard();
 });
+
 
 // Mobile sidebar toggle
 document.addEventListener("DOMContentLoaded", function () {

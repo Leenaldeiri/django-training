@@ -1,4 +1,3 @@
-
 // ==============================
 // Group Details
 // ==============================
@@ -147,7 +146,7 @@ function renderMutamers(mutamers) {
         const fields = [
             mutamer.full_name,
             mutamer.passport_number,
-            mutamer.nationality
+            mutamer.nationality_name || mutamer.nationality
         ];
 
         fields.forEach(value => {

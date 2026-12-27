@@ -1,3 +1,4 @@
+
 // ==============================
 // Mutamers Page
 // ==============================
@@ -216,7 +217,6 @@ function clearMRZMessage() {
 }
 
 
-// Clear only values that were previously filled by MRZ.
 function clearPreviousMRZData() {
     if (!lastParsedMRZData) return;
 
@@ -411,7 +411,6 @@ async function handleMRZParsing() {
     try {
         const data = await parseMutamerMRZ(line1, line2);
 
-        // Ignore an old response if the user changed the MRZ meanwhile.
         if (
             currentRequestId !== mrzRequestId ||
             line1 !== getMRZLine1() ||
@@ -420,7 +419,6 @@ async function handleMRZParsing() {
             return;
         }
 
-        // Fill all fields even if the passport has expired.
         fillMutamerFieldsFromMRZ(data);
 
         if (data.existing_mutamer) {
@@ -433,7 +431,6 @@ async function handleMRZParsing() {
             "mutamer-mrz-success"
         );
 
-        // Expired passport: show a warning instead of success.
         if (data.is_expired) {
             showMRZError(
                 data.expiry_message ||
@@ -474,7 +471,6 @@ async function handleMRZParsing() {
 function scheduleMRZParsing() {
     clearTimeout(mrzTimeout);
 
-    // Invalidate any request currently in progress.
     mrzRequestId++;
 
     clearPreviousMRZData();
@@ -489,7 +485,6 @@ function scheduleMRZParsing() {
         return;
     }
 
-    // Wait 300ms after the user stops typing.
     mrzTimeout = setTimeout(() => {
         handleMRZParsing();
     }, 300);
@@ -554,7 +549,6 @@ function initializeMRZInputs() {
             .replace(/\s/g, "")
             .toUpperCase();
 
-        // If both lines were pasted into the first input.
         if (line1Input.value.length > 44) {
             const combined = line1Input.value;
 
@@ -666,6 +660,38 @@ function isPassportExpiringSoon(expiryDate) {
 
 
 // ==============================
+// Load Nationalities Filter
+// ==============================
+
+async function loadMutamerNationalities() {
+    const nationalityFilter = document.getElementById(
+        "mutamer-nationality-filter"
+    );
+
+    if (!nationalityFilter) return;
+
+    try {
+        const nationalities = await getMutamerNationalities();
+
+        nationalityFilter.innerHTML =
+            '<option value="">All Nationalities</option>';
+
+        nationalities.forEach(item => {
+            const option = document.createElement("option");
+
+            option.value = item.code;
+            option.textContent = `${item.name} (${item.count})`;
+
+            nationalityFilter.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error("Could not load nationalities:", error);
+    }
+}
+
+
+// ==============================
 // Load and Display Mutamers
 // ==============================
 
@@ -686,9 +712,14 @@ async function loadMutamers(page = 1) {
     const search = document.getElementById("mutamer-search").value.trim();
     const hasImage = document.getElementById("mutamer-image-filter").value;
 
+    const nationality = document.getElementById(
+        "mutamer-nationality-filter"
+    )?.value || "";
+
     const params = {
         search: search,
         has_image: hasImage,
+        nationality: nationality,
         page: page,
     };
 
@@ -712,7 +743,7 @@ async function loadMutamers(page = 1) {
                 mutamer.id,
                 mutamer.full_name,
                 mutamer.passport_number,
-                mutamer.nationality,
+                mutamer.nationality_name || mutamer.nationality,
                 mutamer.date_of_birth,
             ];
 
@@ -768,7 +799,6 @@ async function loadMutamers(page = 1) {
 
             actionsCell.appendChild(editButton);
 
-            // Only admins can see the Delete button.
             if (isAdmin) {
                 const deleteButton = document.createElement("button");
 
@@ -1042,6 +1072,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const searchInput = document.getElementById("mutamer-search");
     const imageFilter = document.getElementById("mutamer-image-filter");
 
+    const nationalityFilter = document.getElementById(
+        "mutamer-nationality-filter"
+    );
+
     const addButton = document.getElementById("add-mutamer-button");
     const modalElement = document.getElementById("mutamer-modal");
     const form = document.getElementById("mutamer-form");
@@ -1057,6 +1091,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     try {
         await loadMutamersUser();
+        await loadMutamerNationalities();
         await loadMutamers(1);
 
     } catch (error) {
@@ -1087,6 +1122,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Filter by passport image.
     if (imageFilter) {
         imageFilter.addEventListener("change", () => {
+            loadMutamers(1);
+        });
+    }
+
+    // Filter by nationality.
+    if (nationalityFilter) {
+        nationalityFilter.addEventListener("change", () => {
             loadMutamers(1);
         });
     }

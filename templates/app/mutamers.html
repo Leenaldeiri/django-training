@@ -83,7 +83,7 @@
             <div class="card p-3 mb-4">
                 <div class="row g-3">
 
-                    <div class="col-md-8">
+                    <div class="col-md-6">
                         <label for="mutamer-search" class="form-label">
                             Search Mutamers
                         </label>
@@ -94,7 +94,7 @@
                                placeholder="Search by name or passport number...">
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label for="mutamer-image-filter"
                                class="form-label">
                             Filter by Passport Image
@@ -105,6 +105,19 @@
                             <option value="">All Mutamers</option>
                             <option value="true">With Passport Image</option>
                             <option value="false">Without Passport Image</option>
+                        </select>
+                    </div>
+
+                    <!-- Nationality Filter -->
+                    <div class="col-md-3">
+                        <label for="mutamer-nationality-filter"
+                               class="form-label">
+                            Filter by Nationality
+                        </label>
+
+                        <select id="mutamer-nationality-filter"
+                                class="form-select">
+                            <option value="">All Nationalities</option>
                         </select>
                     </div>
 

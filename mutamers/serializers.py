@@ -10,11 +10,13 @@ from rest_framework import serializers
 
 from .models import Mutamer, UmrahGroup
 from .mrz import parse_mrz
+from .countries import get_country_name
 
 
 class MutamerSerializer(serializers.ModelSerializer):
     passport_image_url = serializers.SerializerMethodField()
     has_passport_image = serializers.SerializerMethodField()
+    nationality_name = serializers.SerializerMethodField()
 
     # These fields can be extracted automatically from MRZ
     full_name = serializers.CharField(required=False)
@@ -29,6 +31,7 @@ class MutamerSerializer(serializers.ModelSerializer):
             "full_name",
             "passport_number",
             "nationality",
+            "nationality_name",
             "date_of_birth",
             "surname",
             "given_names",
@@ -49,6 +52,7 @@ class MutamerSerializer(serializers.ModelSerializer):
             "group",
             "passport_image_url",
             "has_passport_image",
+            "nationality_name",
         ]
 
     def get_passport_image_url(self, obj):
@@ -65,6 +69,9 @@ class MutamerSerializer(serializers.ModelSerializer):
 
     def get_has_passport_image(self, obj):
         return bool(obj.passport_image)
+
+    def get_nationality_name(self, obj):
+        return get_country_name(obj.nationality)
 
     def to_internal_value(self, data):
         if isinstance(data, dict):
