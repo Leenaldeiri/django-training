@@ -1,5 +1,5 @@
 
- // ==============================
+// ==============================
 // Mutamers API
 // ==============================
 
@@ -21,6 +21,11 @@ async function getMutamers(params = {}) {
 
     if (params.nationality) {
         queryParams.set("nationality", params.nationality);
+    }
+
+    // Passport expiry filter - Task 14 Part 8
+    if (params.expiry) {
+        queryParams.set("expiry", params.expiry);
     }
 
     if (params.group) {

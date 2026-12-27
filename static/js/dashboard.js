@@ -11,7 +11,7 @@ async function loadDashboard() {
 }
 
 
-// Update the four statistics cards
+// Update the six statistics cards
 function updateDashboardCards(data) {
     document.getElementById("total-groups").textContent =
         data.total_groups ?? 0;
@@ -24,6 +24,12 @@ function updateDashboardCards(data) {
 
     document.getElementById("missing-passports").textContent =
         data.missing_passports ?? 0;
+
+    document.getElementById("expiring-passports").textContent =
+        data.expiring_passports ?? 0;
+
+    document.getElementById("expired-passports").textContent =
+        data.expired_passports ?? 0;
 }
 
 
@@ -174,23 +180,55 @@ function renderAttentionGroups(groups) {
     groups.forEach(group => {
         const row = document.createElement("tr");
 
+        // Group name
         const nameCell = document.createElement("td");
-        nameCell.textContent = group.name;
+        nameCell.textContent = group.name || "-";
 
+        // Departure date
         const dateCell = document.createElement("td");
-        dateCell.textContent = group.departure_date;
+        dateCell.textContent = group.departure_date || "-";
 
+        // Missing passports count
         const missingCell = document.createElement("td");
+        const missingBadge = document.createElement("span");
 
-        const badge = document.createElement("span");
-        badge.className = "badge bg-danger";
-        badge.textContent = group.missing_passports_count;
+        missingBadge.className = "badge bg-danger";
+        missingBadge.textContent = group.missing_passports_count ?? 0;
 
-        missingCell.appendChild(badge);
+        missingCell.appendChild(missingBadge);
+
+        // Passport expiry issues count
+        const expiryCell = document.createElement("td");
+        const expiryBadge = document.createElement("span");
+
+        expiryBadge.className = "badge bg-warning text-dark";
+        expiryBadge.textContent = group.expiry_issue_count ?? 0;
+
+        expiryCell.appendChild(expiryBadge);
+
+        // Names of mutamers whose passports do not meet
+        // the six-month validity requirement
+        const mutamersCell = document.createElement("td");
+
+        const expiryMutamers = group.expiry_issue_mutamers || [];
+
+        if (expiryMutamers.length > 0) {
+            const names = expiryMutamers
+                .map(mutamer => mutamer.full_name)
+                .filter(Boolean);
+
+            mutamersCell.textContent = names.length > 0
+                ? names.join(", ")
+                : "-";
+        } else {
+            mutamersCell.textContent = "-";
+        }
 
         row.appendChild(nameCell);
         row.appendChild(dateCell);
         row.appendChild(missingCell);
+        row.appendChild(expiryCell);
+        row.appendChild(mutamersCell);
 
         tableBody.appendChild(row);
     });

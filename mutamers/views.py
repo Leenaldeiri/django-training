@@ -1,4 +1,3 @@
-
 from io import BytesIO
 import warnings
 import calendar
@@ -398,6 +397,7 @@ def group_detail_page(request, pk):
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
+
 def mutamer_list(request):
 
     if request.method == "GET":
@@ -432,6 +432,39 @@ def mutamer_list(request):
 
         if nationality:
             qs = qs.filter(nationality__iexact=nationality)
+
+        # Passport expiry filter - Task 14 Part 8
+        expiry = request.query_params.get("expiry")
+
+        if expiry is not None:
+            expiry = expiry.strip().lower()
+
+            if expiry not in ["expired", "soon", "valid"]:
+                return Response(
+                    {
+                        "expiry": (
+                            "Invalid value. Use expired, soon, or valid."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            today = timezone.localdate()
+            six_months_later = add_months(today, 6)
+
+            if expiry == "expired":
+                qs = qs.filter(passport_expiry_date__lt=today)
+
+            elif expiry == "soon":
+                qs = qs.filter(
+                    passport_expiry_date__gte=today,
+                    passport_expiry_date__lte=six_months_later
+                )
+
+            elif expiry == "valid":
+                qs = qs.filter(
+                    passport_expiry_date__gt=six_months_later
+                )
 
         group_id = (
             request.query_params.get("group") or ""
@@ -766,7 +799,6 @@ def group_list(request):
         serializer.errors,
         status=status.HTTP_400_BAD_REQUEST
     )
-
 
 @api_view(["GET", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
@@ -1113,6 +1145,19 @@ def dashboard_stats(request):
 
     total_mutamers = mutamers.count()
 
+    # Passport expiry statistics - Task 14 Part 8
+    today = timezone.localdate()
+    six_months_later = add_months(today, 6)
+
+    expiring_passports = mutamers.filter(
+        passport_expiry_date__gte=today,
+        passport_expiry_date__lte=six_months_later
+    ).count()
+
+    expired_passports = mutamers.filter(
+        passport_expiry_date__lt=today
+    ).count()
+
     # Mutamers by nationality - Top 5 + Other
     nationality_counts = list(
         mutamers.exclude(nationality__isnull=True)
@@ -1150,39 +1195,45 @@ def dashboard_stats(request):
 
     uploaded_passports = total_mutamers - missing_passports
 
-    today = timezone.localdate()
     next_30_days = today + timezone.timedelta(days=30)
 
     attention_groups = groups.filter(
         departure_date__gte=today,
         departure_date__lte=next_30_days,
-    ).annotate(
-        missing_passports_count=Count(
-            "mutamers",
-            filter=(
-                Q(mutamers__passport_image="")
-                | Q(mutamers__passport_image__isnull=True)
-            )
-        )
-    ).filter(
-        missing_passports_count__gt=0
-    ).order_by("departure_date")
+    ).prefetch_related("mutamers").order_by("departure_date")
 
     attention_data = []
 
     for group in attention_groups:
-        missing_mutamers = group.mutamers.filter(
-            Q(passport_image="")
-            | Q(passport_image__isnull=True)
-        ).values("id", "full_name")
+        group_mutamers = group.mutamers.all()
 
-        attention_data.append({
-            "id": group.id,
-            "name": group.name,
-            "departure_date": group.departure_date,
-            "missing_passports_count": group.missing_passports_count,
-            "missing_mutamers": list(missing_mutamers),
-        })
+        missing_mutamers = list(
+            group_mutamers.filter(
+                Q(passport_image="")
+                | Q(passport_image__isnull=True)
+            ).values("id", "full_name")
+        )
+
+        minimum_expiry_date = add_months(group.departure_date, 6)
+
+        expiry_issue_mutamers = list(
+            group_mutamers.filter(
+                Q(passport_expiry_date__isnull=True)
+                | Q(passport_expiry_date__lt=minimum_expiry_date)
+            ).values("id", "full_name", "passport_expiry_date")
+        )
+
+        if missing_mutamers or expiry_issue_mutamers:
+            attention_data.append({
+                "id": group.id,
+                "name": group.name,
+                "departure_date": group.departure_date,
+                "missing_passports_count": len(missing_mutamers),
+                "missing_mutamers": missing_mutamers,
+                "expiry_issue_count": len(expiry_issue_mutamers),
+                "expiry_issue_mutamers": expiry_issue_mutamers,
+                "minimum_expiry_date": minimum_expiry_date,
+            })
 
     return Response(
         {
@@ -1191,6 +1242,8 @@ def dashboard_stats(request):
             "total_mutamers": total_mutamers,
             "uploaded_passports": uploaded_passports,
             "missing_passports": missing_passports,
+            "expiring_passports": expiring_passports,
+            "expired_passports": expired_passports,
             "groups_by_status": groups_by_status,
             "mutamers_by_nationality": mutamers_by_nationality,
             "attention_groups": attention_data,
