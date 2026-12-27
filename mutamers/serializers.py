@@ -17,6 +17,8 @@ class MutamerSerializer(serializers.ModelSerializer):
     passport_image_url = serializers.SerializerMethodField()
     has_passport_image = serializers.SerializerMethodField()
     nationality_name = serializers.SerializerMethodField()
+    age = serializers.SerializerMethodField()
+    age_group = serializers.SerializerMethodField()
 
     # These fields can be extracted automatically from MRZ
     full_name = serializers.CharField(required=False)
@@ -33,6 +35,8 @@ class MutamerSerializer(serializers.ModelSerializer):
             "nationality",
             "nationality_name",
             "date_of_birth",
+            "age",
+            "age_group",
             "surname",
             "given_names",
             "sex",
@@ -53,6 +57,8 @@ class MutamerSerializer(serializers.ModelSerializer):
             "passport_image_url",
             "has_passport_image",
             "nationality_name",
+            "age",
+            "age_group",
         ]
 
     def get_passport_image_url(self, obj):
@@ -72,6 +78,35 @@ class MutamerSerializer(serializers.ModelSerializer):
 
     def get_nationality_name(self, obj):
         return get_country_name(obj.nationality)
+
+    def get_age(self, obj):
+        if not obj.date_of_birth:
+            return None
+
+        today = timezone.localdate()
+        birth_date = obj.date_of_birth
+
+        age = today.year - birth_date.year
+
+        if (today.month, today.day) < (
+            birth_date.month,
+            birth_date.day
+        ):
+            age -= 1
+
+        return age
+
+    def get_age_group(self, obj):
+        age = self.get_age(obj)
+
+        if age is None:
+            return None
+        if age < 12:
+            return "child"
+        if age < 65:
+            return "adult"
+
+        return "senior"
 
     def to_internal_value(self, data):
         if isinstance(data, dict):
@@ -362,7 +397,6 @@ class LoginSerializer(serializers.Serializer):
 
     password = serializers.CharField(
         required=True,
-        allow_blank=False,
         write_only=True
     )
 

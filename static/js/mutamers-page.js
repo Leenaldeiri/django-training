@@ -1,7 +1,7 @@
 
- // ==============================
- // Mutamers Page
- // ==============================
+// ==============================
+// Mutamers Page
+// ==============================
 
 let mutamerModal = null;
 let editingMutamerId = null;
@@ -704,6 +704,30 @@ function filterMutamersByExpiry(mutamers, expiry) {
 
 
 // ==============================
+// Age Badge
+// ==============================
+
+function createAgeBadge(ageGroup) {
+    if (ageGroup === "child") {
+        const badge = document.createElement("span");
+        badge.className = "badge bg-primary ms-2";
+        badge.textContent = "Child";
+        return badge;
+    }
+
+    if (ageGroup === "senior") {
+        const badge = document.createElement("span");
+        badge.className = "badge ms-2";
+        badge.style.backgroundColor = "#6f42c1";
+        badge.textContent = "Senior";
+        return badge;
+    }
+
+    return null;
+}
+
+
+// ==============================
 // Load and Display Mutamers
 // ==============================
 
@@ -730,7 +754,6 @@ async function loadMutamers(page = 1) {
     const nationality =
         document.getElementById("mutamer-nationality-filter")?.value || "";
 
-    // Read only supported expiry values.
     const expiryFilter = document.getElementById("mutamer-expiry-filter");
     const urlParams = new URLSearchParams(window.location.search);
 
@@ -774,15 +797,29 @@ async function loadMutamers(page = 1) {
 
             const values = [
                 mutamer.id,
-                mutamer.full_name,
+                null,
                 mutamer.passport_number,
                 mutamer.nationality_name || mutamer.nationality,
                 mutamer.date_of_birth,
             ];
 
-            values.forEach(value => {
+            values.forEach((value, index) => {
                 const cell = document.createElement("td");
-                cell.textContent = value ?? "-";
+
+                if (index === 1) {
+                    cell.textContent = mutamer.full_name || "-";
+
+                    const ageBadge = createAgeBadge(mutamer.age_group);
+
+                    if (ageBadge) {
+                        cell.appendChild(document.createTextNode(" "));
+                        cell.appendChild(ageBadge);
+                    }
+
+                } else {
+                    cell.textContent = value ?? "-";
+                }
+
                 row.appendChild(cell);
             });
 
@@ -1140,7 +1177,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     initializeMRZInputs();
 
-    // Read expiry filter from dashboard URL.
     const urlParams = new URLSearchParams(window.location.search);
     const expiryFromUrl = urlParams.get("expiry")?.trim().toLowerCase() || "";
 
@@ -1172,7 +1208,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         errorElement?.classList.remove("d-none");
     }
 
-    // Search with debounce.
     let searchTimeout;
 
     if (searchInput) {
@@ -1185,43 +1220,34 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    // Filter by passport image.
     imageFilter?.addEventListener("change", () => {
         loadMutamers(1);
     });
 
-    // Filter by nationality.
     nationalityFilter?.addEventListener("change", () => {
         loadMutamers(1);
     });
 
-    // Filter by passport expiry.
     expiryFilter?.addEventListener("change", () => {
         loadMutamers(1);
     });
 
-    // Add Mutamer.
     if (addButton && mutamerModal) {
         addButton.addEventListener("click", openAddMutamerModal);
     }
 
-    // Create / Update.
     form?.addEventListener("submit", handleMutamerFormSubmit);
 
-    // Edit / Delete.
     tableBody.addEventListener("click", handleMutamerTableClick);
 
-    // Retry loading Mutamers.
     document.getElementById("retry-mutamers-button")
         ?.addEventListener("click", () => {
             loadMutamers(currentMutamerPage);
         });
 
-    // Empty state add button.
     document.getElementById("empty-add-mutamer-button")
         ?.addEventListener("click", openAddMutamerModal);
 
-    // Pagination buttons.
     document.getElementById("mutamers-previous-button")
         ?.addEventListener("click", () => {
             if (currentMutamerPage > 1) {
@@ -1234,7 +1260,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             loadMutamers(currentMutamerPage + 1);
         });
 
-    // Clear validation errors when modal closes.
     modalElement?.addEventListener("hidden.bs.modal", () => {
         clearMutamerErrors();
     });

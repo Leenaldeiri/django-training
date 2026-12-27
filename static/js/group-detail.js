@@ -1,3 +1,4 @@
+
 // ==============================
 // Group Details
 // ==============================
@@ -82,6 +83,23 @@ function renderGroupDetails(group) {
 
     const mutamers = group.mutamers || [];
     const total = mutamers.length;
+
+    // Age Group Counts
+    const children = mutamers.filter(
+        mutamer => mutamer.age_group === "child"
+    ).length;
+
+    const adults = mutamers.filter(
+        mutamer => mutamer.age_group === "adult"
+    ).length;
+
+    const seniors = mutamers.filter(
+        mutamer => mutamer.age_group === "senior"
+    ).length;
+
+    document.getElementById("children-count").textContent = children;
+    document.getElementById("adults-count").textContent = adults;
+    document.getElementById("seniors-count").textContent = seniors;
 
     const uploaded = mutamers.filter(
         mutamer => mutamer.has_passport_image
