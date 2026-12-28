@@ -1,0 +1,39 @@
+1. Valid – Egypt, male
+P<EGYMOHAMED<<AHMED<ALI<<<<<<<<<<<<<<<<<<<<<
+A123456784EGY8503149M3106305<<<<<<<<<<<<<<08
+
+2. Valid – Jordan, female
+P<JORAL<KHATIB<<SARA<<<<<<<<<<<<<<<<<<<<<<<<
+N9876543<5JOR9211029F3001156<<<<<<<<<<<<<<02
+
+3. Valid – Pakistan, three given names
+P<PAKKHAN<<MUHAMMAD<IMRAN<YOUSAF<<<<<<<<<<<<
+AB12345671PAK7807219M2909093<<<<<<<<<<<<<<08
+
+4. Valid – Indonesia, long name cut at 44 characters
+P<IDNSETIAWAN<<MUHAMMAD<RIZKY<PRATAMA<WIJAYA
+C4455667<9IDN9508174M3202285<<<<<<<<<<<<<<02
+
+5. Valid – Turkey, born in 2001, with a personal number
+P<TURYILMAZ<<ZEYNEP<<<<<<<<<<<<<<<<<<<<<<<<<
+U123987457TUR0105307F341231812345678901<<<04
+
+6. Invalid – Morocco, wrong passport number check digit
+P<MAREL<AMRANI<<YOUSSEF<<<<<<<<<<<<<<<<<<<<<
+Q554433225MAR8802107M3006209<<<<<<<<<<<<<<04
+
+7. Invalid – Malaysia, wrong date of birth check digit
+P<MYSBINTI<ABDULLAH<<NUR<AISYAH<<<<<<<<<<<<<
+A332211000MYS9001012F2905051<<<<<<<<<<<<<<06
+
+8. Invalid – Egypt, wrong final check digit
+P<EGYHASSAN<<MAHMOUD<<<<<<<<<<<<<<<<<<<<<<<<
+A778899000EGY7009127M2811154<<<<<<<<<<<<<<03
+
+9. Invalid – line 2 has 43 characters
+P<SAUAL<QAHTANI<<FAHAD<<<<<<<<<<<<<<<<<<<<<<
+K112233444SAU8304058M3101012<<<<<<<<<<<<<<0
+
+10. Valid, but expires on 31 May 2027
+P<EGYIBRAHIM<<FATMA<<<<<<<<<<<<<<<<<<<<<<<<<
+A556677888EGY6007252F2705310<<<<<<<<<<<<<<06

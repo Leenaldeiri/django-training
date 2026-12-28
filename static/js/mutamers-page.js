@@ -391,9 +391,10 @@ async function handleMRZParsing() {
     clearPreviousMRZData();
     clearMRZMessage();
 
-    if (!line1 && !line2) return;
-
-    if (line1.length !== 44 || line2.length !== 44) return;
+    // Wait until both lines contain some text.
+    // Do not check for 44 characters here:
+    // the backend must validate the exact line lengths.
+    if (!line1 || !line2) return;
 
     try {
         const data = await parseMutamerMRZ(line1, line2);
@@ -459,7 +460,9 @@ function scheduleMRZParsing() {
     const line1 = getMRZLine1();
     const line2 = getMRZLine2();
 
-    if (line1.length !== 44 || line2.length !== 44) return;
+    // Only require both lines to be non-empty.
+    // Invalid lengths should be sent to the backend for validation.
+    if (!line1 || !line2) return;
 
     mrzTimeout = setTimeout(() => {
         handleMRZParsing();
