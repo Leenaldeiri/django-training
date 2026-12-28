@@ -397,7 +397,6 @@ def group_detail_page(request, pk):
 
 @api_view(["GET", "POST"])
 @permission_classes([IsAuthenticated])
-
 def mutamer_list(request):
 
     if request.method == "GET":
@@ -800,6 +799,7 @@ def group_list(request):
         status=status.HTTP_400_BAD_REQUEST
     )
 
+
 @api_view(["GET", "PUT", "PATCH", "DELETE"])
 @permission_classes([IsAuthenticated])
 def group_detail(request, pk):
@@ -966,8 +966,8 @@ def group_remove_mutamer(request, pk):
 
     if not id_serializer.is_valid():
         return Response(
-        id_serializer.errors,
-        status=status.HTTP_400_BAD_REQUEST
+            id_serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
         )
 
     mutamer_id = id_serializer.validated_data["mutamer_id"]
@@ -1373,8 +1373,15 @@ def parse_mrz_api(request):
         )
 
     except ValueError as error:
+        # Return each validation error as a separate list item.
+        errors = [
+            message.strip()
+            for message in str(error).splitlines()
+            if message.strip()
+        ]
+
         return Response(
-            {"mrz": [str(error)]},
+            {"mrz": errors},
             status=status.HTTP_400_BAD_REQUEST
         )
 
