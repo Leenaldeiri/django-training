@@ -639,11 +639,25 @@ function renderMRZImportResults(data) {
         statusCell.appendChild(statusBadge);
         row.appendChild(statusCell);
 
+        // Display each error on a separate visible line.
         const reasonCell = document.createElement("td");
 
-        reasonCell.textContent = Array.isArray(result.errors)
-            ? result.errors.join(" ")
-            : "";
+        let errors = result.errors || [];
+
+        if (!Array.isArray(errors)) {
+            errors = [errors];
+        }
+
+        const errorMessages = errors
+            .map(error => String(error).trim())
+            .filter(Boolean);
+
+        if (errorMessages.length > 0) {
+            reasonCell.textContent = errorMessages.join("\n");
+            reasonCell.style.whiteSpace = "pre-line";
+        } else {
+            reasonCell.textContent = "-";
+        }
 
         row.appendChild(reasonCell);
 

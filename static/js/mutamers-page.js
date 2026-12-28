@@ -170,6 +170,22 @@ function getMRZLine2() {
 }
 
 
+function setMRZLines(line1, line2) {
+    const line1Input = document.getElementById("mutamer-mrz-line1");
+    const line2Input = document.getElementById("mutamer-mrz-line2");
+
+    if (line1Input) {
+        line1Input.value = line1 || "";
+    }
+
+    if (line2Input) {
+        line2Input.value = line2 || "";
+    }
+
+    updateMRZCounters();
+}
+
+
 function updateMRZCounters() {
     const line1 = getMRZLine1();
     const line2 = getMRZLine2();
@@ -182,15 +198,63 @@ function updateMRZCounters() {
 }
 
 
-function showMRZError(message) {
+// ==============================
+// MRZ Error Display - FIXED
+// ==============================
+
+function showMRZError(messages) {
     const errorElement = document.getElementById("mutamer-mrz-error");
     const successElement = document.getElementById("mutamer-mrz-success");
 
-    if (errorElement) {
-        errorElement.textContent = message;
-        errorElement.classList.remove("d-none");
+    if (!errorElement) return;
+
+    // Clear previous error content.
+    errorElement.replaceChildren();
+
+    // Convert errors into an array.
+    let errors;
+
+    if (Array.isArray(messages)) {
+        errors = messages;
+    } else {
+        errors = String(messages || "")
+            .split(/\r?\n/)
+            .map(message => message.trim())
+            .filter(Boolean);
     }
 
+    // Remove empty messages.
+    errors = errors
+        .map(message => String(message).trim())
+        .filter(Boolean);
+
+    if (errors.length === 0) {
+        errorElement.classList.add("d-none");
+        successElement?.classList.add("d-none");
+        return;
+    }
+
+    // Display multiple errors as separate list items.
+    if (errors.length > 1) {
+        const list = document.createElement("ul");
+
+        list.className = "mb-0 ps-3";
+
+        errors.forEach(message => {
+            const item = document.createElement("li");
+
+            item.textContent = message;
+            list.appendChild(item);
+        });
+
+        errorElement.appendChild(list);
+
+    } else {
+        // Display a single error normally.
+        errorElement.textContent = errors[0];
+    }
+
+    errorElement.classList.remove("d-none");
     successElement?.classList.add("d-none");
 }
 
@@ -200,7 +264,7 @@ function clearMRZMessage() {
     const successElement = document.getElementById("mutamer-mrz-success");
 
     if (errorElement) {
-        errorElement.textContent = "";
+        errorElement.replaceChildren();
         errorElement.classList.add("d-none");
     }
 
@@ -315,6 +379,10 @@ function hideDuplicatePassportWarning() {
 }
 
 
+// ==============================
+// Update Existing Mutamer from MRZ
+// ==============================
+
 async function handleExistingMutamerUpdate() {
     if (!existingMutamerFromMRZ) return;
 
@@ -328,39 +396,55 @@ async function handleExistingMutamerUpdate() {
         updateButton.textContent = "Updating...";
     }
 
-    const mutamerData = {
-        full_name: document.getElementById("mutamer-full-name").value.trim(),
-        surname: document.getElementById("mutamer-surname").value.trim(),
-        given_names: document.getElementById("mutamer-given-names").value.trim(),
-        passport_number: document.getElementById("mutamer-passport-number").value.trim(),
-        nationality: document.getElementById("mutamer-nationality").value.trim(),
-        date_of_birth: document.getElementById("mutamer-date-of-birth").value,
-        sex: document.getElementById("mutamer-sex").value,
-        issuing_country: document.getElementById("mutamer-issuing-country").value.trim(),
-        passport_expiry_date:
-            document.getElementById("mutamer-passport-expiry-date").value || null,
-        personal_number:
-            document.getElementById("mutamer-personal-number").value.trim(),
-        mrz_line1: getMRZLine1(),
-        mrz_line2: getMRZLine2(),
-    };
-
     try {
-        await patchMutamer(existingMutamerFromMRZ.id, mutamerData);
+        const existingMutamer = await getMutamer(
+            existingMutamerFromMRZ.id
+        );
+
+        setMRZLines(
+            existingMutamer.mrz_line1 || existingMutamerFromMRZ.mrz_line1 || "",
+            existingMutamer.mrz_line2 || existingMutamerFromMRZ.mrz_line2 || ""
+        );
+
+        const mutamerData = {
+            full_name: document.getElementById("mutamer-full-name").value.trim(),
+            surname: document.getElementById("mutamer-surname").value.trim(),
+            given_names: document.getElementById("mutamer-given-names").value.trim(),
+            passport_number: document.getElementById("mutamer-passport-number").value.trim(),
+            nationality: document.getElementById("mutamer-nationality").value.trim(),
+            date_of_birth: document.getElementById("mutamer-date-of-birth").value,
+            sex: document.getElementById("mutamer-sex").value,
+            issuing_country: document.getElementById("mutamer-issuing-country").value.trim(),
+            passport_expiry_date:
+                document.getElementById("mutamer-passport-expiry-date").value || null,
+            personal_number:
+                document.getElementById("mutamer-personal-number").value.trim(),
+
+            mrz_line1: getMRZLine1(),
+            mrz_line2: getMRZLine2(),
+        };
+
+        await patchMutamer(existingMutamer.id, mutamerData);
 
         showToast("Mutamer updated successfully.", "success");
+
         hideDuplicatePassportWarning();
         mutamerModal.hide();
 
         document.getElementById("mutamer-form").reset();
         resetMRZInputs();
+
         editingMutamerId = null;
 
         await loadMutamers(1);
 
     } catch (error) {
         console.error("Error updating existing Mutamer:", error);
-        showToast(error.message || "Could not update Mutamer.", "error");
+
+        showToast(
+            error.message || "Could not update Mutamer.",
+            "error"
+        );
 
     } finally {
         if (updateButton) {
@@ -391,10 +475,10 @@ async function handleMRZParsing() {
     clearPreviousMRZData();
     clearMRZMessage();
 
-    // Wait until both lines contain some text.
-    // Do not check for 44 characters here:
-    // the backend must validate the exact line lengths.
-    if (!line1 || !line2) return;
+    // Both MRZ lines must contain exactly 44 characters.
+    if (line1.length !== 44 || line2.length !== 44) {
+        return;
+    }
 
     try {
         const data = await parseMutamerMRZ(line1, line2);
@@ -434,15 +518,19 @@ async function handleMRZParsing() {
         hideDuplicatePassportWarning();
 
         const mrzErrors = error.data?.mrz;
-        let message = error.message || "Could not read passport MRZ.";
 
         if (Array.isArray(mrzErrors)) {
-            message = mrzErrors.join(" ");
-        } else if (typeof mrzErrors === "string") {
-            message = mrzErrors;
-        }
+            // Pass the array directly so every error is displayed separately.
+            showMRZError(mrzErrors);
 
-        showMRZError(message);
+        } else if (typeof mrzErrors === "string") {
+            showMRZError(mrzErrors);
+
+        } else {
+            showMRZError(
+                error.message || "Could not read passport MRZ."
+            );
+        }
     }
 }
 
@@ -460,13 +548,14 @@ function scheduleMRZParsing() {
     const line1 = getMRZLine1();
     const line2 = getMRZLine2();
 
-    // Only require both lines to be non-empty.
-    // Invalid lengths should be sent to the backend for validation.
-    if (!line1 || !line2) return;
+    // Do not send a request until both lines are exactly 44 characters.
+    if (line1.length !== 44 || line2.length !== 44) {
+        return;
+    }
 
     mrzTimeout = setTimeout(() => {
         handleMRZParsing();
-    }, 300);
+    }, 700);
 }
 
 
@@ -826,7 +915,6 @@ async function loadMutamers(page = 1) {
                 row.appendChild(cell);
             });
 
-            // Passport Expiry
             const expiryCell = document.createElement("td");
             const expiryDate = mutamer.passport_expiry_date;
 
@@ -844,7 +932,7 @@ async function loadMutamers(page = 1) {
 
             row.appendChild(expiryCell);
 
-            // Passport Image Status
+            // Passport image status
             const imageCell = document.createElement("td");
             const imageBadge = document.createElement("span");
 
@@ -862,6 +950,7 @@ async function loadMutamers(page = 1) {
             // Actions
             const actionsCell = document.createElement("td");
 
+            // Edit button
             const editButton = document.createElement("button");
 
             editButton.type = "button";
@@ -872,6 +961,18 @@ async function loadMutamers(page = 1) {
 
             actionsCell.appendChild(editButton);
 
+            // Upload Passport Photo button
+            const uploadButton = document.createElement("button");
+
+            uploadButton.type = "button";
+            uploadButton.className = "btn btn-sm btn-outline-success me-2";
+            uploadButton.textContent = "Upload Photo";
+            uploadButton.dataset.action = "upload";
+            uploadButton.dataset.mutamerId = mutamer.id;
+
+            actionsCell.appendChild(uploadButton);
+
+            // Delete button (Admin only)
             if (isAdmin) {
                 const deleteButton = document.createElement("button");
 
@@ -1012,6 +1113,11 @@ async function openEditMutamerModal(mutamerId) {
         document.getElementById("mutamer-personal-number").value =
             mutamer.personal_number || "";
 
+        setMRZLines(
+            mutamer.mrz_line1 || "",
+            mutamer.mrz_line2 || ""
+        );
+
         document.getElementById("mutamer-modal-title").textContent =
             "Edit Mutamer";
 
@@ -1107,7 +1213,65 @@ async function handleMutamerFormSubmit(event) {
 
 
 // ==============================
-// Delete Mutamer
+// Upload Passport Image
+// ==============================
+
+async function handlePassportImageUpload(mutamerId, button) {
+    const fileInput = document.createElement("input");
+
+    fileInput.type = "file";
+    fileInput.accept = ".jpg,.jpeg,.png,image/jpeg,image/png";
+
+    fileInput.addEventListener("change", async () => {
+        const imageFile = fileInput.files[0];
+
+        if (!imageFile) return;
+
+        if (!["image/jpeg", "image/png"].includes(imageFile.type)) {
+            showToast("Please select a JPG or PNG image.", "error");
+            return;
+        }
+
+        if (imageFile.size > 2 * 1024 * 1024) {
+            showToast("Image size must not exceed 2 MB.", "error");
+            return;
+        }
+
+        const originalText = button.textContent;
+
+        button.disabled = true;
+        button.textContent = "Uploading...";
+
+        try {
+            await uploadPassportImage(mutamerId, imageFile);
+
+            showToast(
+                "Passport image uploaded successfully.",
+                "success"
+            );
+
+            await loadMutamers(currentMutamerPage);
+
+        } catch (error) {
+            console.error("Error uploading passport image:", error);
+
+            showToast(
+                error.message || "Could not upload passport image.",
+                "error"
+            );
+
+        } finally {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    });
+
+    fileInput.click();
+}
+
+
+// ==============================
+// Handle Mutamers Table Actions
 // ==============================
 
 async function handleMutamerTableClick(event) {
@@ -1120,6 +1284,13 @@ async function handleMutamerTableClick(event) {
 
     if (action === "edit") {
         await openEditMutamerModal(mutamerId);
+        return;
+    }
+
+    if (action === "upload") {
+        if (button.disabled) return;
+
+        await handlePassportImageUpload(mutamerId, button);
         return;
     }
 

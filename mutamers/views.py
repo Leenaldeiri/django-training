@@ -1,3 +1,4 @@
+
 from io import BytesIO
 import warnings
 import calendar
@@ -1310,6 +1311,17 @@ def parse_mrz_api(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    # Each MRZ line must contain exactly 44 characters.
+    if len(line1) != 44 or len(line2) != 44:
+        return Response(
+            {
+                "mrz": [
+                    "Each MRZ line must contain exactly 44 characters."
+                ]
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
     try:
         parsed_data = parse_mrz(line1, line2)
 
@@ -1421,15 +1433,29 @@ def import_mrz(request, pk):
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    # Ignore titles, descriptions, and empty lines.
+    # Only accept MRZ lines containing exactly 44 characters.
     lines = [
         (number, line.strip().upper())
         for number, line in enumerate(
             mrz_text.splitlines(),
             start=1
         )
-        if line.strip()
+        if len(line.strip()) == 44
     ]
 
+    if not lines:
+        return Response(
+            {
+                "detail": (
+                    "No valid MRZ lines found. "
+                    "Each MRZ line must contain exactly 44 characters."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    # Each passport consists of two MRZ lines.
     passport_count = (len(lines) + 1) // 2
 
     if passport_count > 50:
@@ -1545,7 +1571,6 @@ def import_mrz(request, pk):
                 )
 
                 serializer.is_valid(raise_exception=True)
-
                 serializer.save(group=group)
 
                 updated += 1
@@ -1613,7 +1638,11 @@ def import_mrz(request, pk):
                 collect_errors(error.detail)
 
             else:
-                errors = [str(error)]
+                errors = [
+                    message.strip()
+                    for message in str(error).splitlines()
+                    if message.strip()
+                ]
 
             results.append({
                 "line": line_number,

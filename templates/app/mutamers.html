@@ -8,7 +8,6 @@
 
 <div class="app-layout">
 
-    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
             <h4>Mini-Masar</h4>
@@ -33,10 +32,8 @@
         </nav>
     </aside>
 
-    <!-- Main Content -->
     <div class="app-main">
 
-        <!-- Topbar -->
         <header class="app-topbar">
             <button id="sidebar-toggle"
                     class="sidebar-toggle"
@@ -59,10 +56,8 @@
             </div>
         </header>
 
-        <!-- Mutamers Content -->
         <section class="dashboard-content">
 
-            <!-- Page Heading -->
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h2>Mutamers</h2>
@@ -79,7 +74,7 @@
                 </button>
             </div>
 
-            <!-- Search and Filter -->
+            <!-- Search and Filters -->
             <div class="card p-3 mb-4">
                 <div class="row g-3">
 
@@ -95,41 +90,33 @@
                     </div>
 
                     <div class="col-md-3">
-                        <label for="mutamer-image-filter"
-                               class="form-label">
+                        <label for="mutamer-image-filter" class="form-label">
                             Filter by Passport Image
                         </label>
 
-                        <select id="mutamer-image-filter"
-                                class="form-select">
+                        <select id="mutamer-image-filter" class="form-select">
                             <option value="">All Mutamers</option>
                             <option value="true">With Passport Image</option>
                             <option value="false">Without Passport Image</option>
                         </select>
                     </div>
 
-                    <!-- Nationality Filter -->
                     <div class="col-md-3">
-                        <label for="mutamer-nationality-filter"
-                               class="form-label">
+                        <label for="mutamer-nationality-filter" class="form-label">
                             Filter by Nationality
                         </label>
 
-                        <select id="mutamer-nationality-filter"
-                                class="form-select">
+                        <select id="mutamer-nationality-filter" class="form-select">
                             <option value="">All Nationalities</option>
                         </select>
                     </div>
 
-                    <!-- Passport Expiry Filter -->
                     <div class="col-md-3">
-                        <label for="mutamer-expiry-filter"
-                               class="form-label">
+                        <label for="mutamer-expiry-filter" class="form-label">
                             Filter by Passport Expiry
                         </label>
 
-                        <select id="mutamer-expiry-filter"
-                                class="form-select">
+                        <select id="mutamer-expiry-filter" class="form-select">
                             <option value="">All Expiry Dates</option>
                             <option value="expired">Expired</option>
                             <option value="soon">Expiring soon</option>
@@ -160,8 +147,7 @@
 
                         <tbody id="mutamers-table-body">
                             <tr>
-                                <td colspan="8"
-                                    class="text-center text-muted">
+                                <td colspan="8" class="text-center text-muted">
                                     Loading Mutamers...
                                 </td>
                             </tr>
@@ -170,7 +156,6 @@
                     </table>
                 </div>
 
-                <!-- Server Error and Retry -->
                 <div id="mutamers-error"
                      class="alert alert-danger d-none mt-3"
                      role="alert">
@@ -182,16 +167,12 @@
                     <button type="button"
                             class="btn btn-outline-danger btn-sm"
                             id="retry-mutamers-button">
-                        <i class="bi bi-arrow-clockwise"
-                           aria-hidden="true"></i>
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                         Retry
                     </button>
                 </div>
 
-                <!-- Empty State -->
-                <div id="mutamers-empty"
-                     class="text-center d-none py-5">
-
+                <div id="mutamers-empty" class="text-center d-none py-5">
                     <i class="bi bi-people display-4 text-muted"
                        aria-hidden="true"></i>
 
@@ -204,17 +185,14 @@
                     <button type="button"
                             class="btn btn-primary"
                             id="empty-add-mutamer-button">
-                        <i class="bi bi-plus-circle me-1"
-                           aria-hidden="true"></i>
+                        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
                         Create your first Mutamer
                     </button>
                 </div>
 
-                <!-- Pagination -->
                 <div class="d-flex justify-content-between align-items-center mt-3">
 
-                    <small id="mutamers-pagination-info"
-                           class="text-muted">
+                    <small id="mutamers-pagination-info" class="text-muted">
                     </small>
 
                     <div class="btn-group">
@@ -223,8 +201,7 @@
                                 id="mutamers-previous-button"
                                 aria-label="Previous page"
                                 disabled>
-                            <i class="bi bi-chevron-left"
-                               aria-hidden="true"></i>
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
                             Previous
                         </button>
 
@@ -234,8 +211,7 @@
                                 aria-label="Next page"
                                 disabled>
                             Next
-                            <i class="bi bi-chevron-right"
-                               aria-hidden="true"></i>
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
                         </button>
                     </div>
 
@@ -253,8 +229,7 @@
                     <div class="modal-content">
 
                         <div class="modal-header">
-                            <h5 class="modal-title"
-                                id="mutamer-modal-title">
+                            <h5 class="modal-title" id="mutamer-modal-title">
                                 Add New Mutamer
                             </h5>
 
@@ -292,10 +267,9 @@
                                         <p class="text-muted small">
                                             Paste or type the two MRZ lines
                                             from the bottom of the passport.
-                                            Each line must contain 44 characters.
+                                            The backend validates the MRZ lines.
                                         </p>
 
-                                        <!-- MRZ Line 1 -->
                                         <div class="mb-3">
                                             <label for="mutamer-mrz-line1"
                                                    class="form-label">
@@ -312,7 +286,7 @@
 
                                             <div class="d-flex justify-content-between">
                                                 <small class="text-muted">
-                                                    Enter 44 characters
+                                                    Expected length: 44 characters
                                                 </small>
 
                                                 <small id="mutamer-mrz-line1-count"
@@ -322,7 +296,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- MRZ Line 2 -->
                                         <div class="mb-2">
                                             <label for="mutamer-mrz-line2"
                                                    class="form-label">
@@ -339,7 +312,7 @@
 
                                             <div class="d-flex justify-content-between">
                                                 <small class="text-muted">
-                                                    Enter 44 characters
+                                                    Expected length: 44 characters
                                                 </small>
 
                                                 <small id="mutamer-mrz-line2-count"
@@ -349,7 +322,6 @@
                                             </div>
                                         </div>
 
-                                        <!-- MRZ Error -->
                                         <div id="mutamer-mrz-error"
                                              class="text-danger small mt-2 d-none"
                                              role="alert">
@@ -360,8 +332,7 @@
 
                                 <!-- Full Name -->
                                 <div class="mb-3">
-                                    <label for="mutamer-full-name"
-                                           class="form-label">
+                                    <label for="mutamer-full-name" class="form-label">
                                         Full Name
                                     </label>
 
@@ -379,8 +350,7 @@
                                 <!-- Surname and Given Names -->
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label for="mutamer-surname"
-                                               class="form-label">
+                                        <label for="mutamer-surname" class="form-label">
                                             Surname
                                         </label>
 
@@ -391,8 +361,7 @@
                                     </div>
 
                                     <div class="col-md-6 mb-3">
-                                        <label for="mutamer-given-names"
-                                               class="form-label">
+                                        <label for="mutamer-given-names" class="form-label">
                                             Given Names
                                         </label>
 
@@ -472,13 +441,11 @@
                                     </div>
 
                                     <div class="col-md-6 mb-3">
-                                        <label for="mutamer-sex"
-                                               class="form-label">
+                                        <label for="mutamer-sex" class="form-label">
                                             Sex
                                         </label>
 
-                                        <select id="mutamer-sex"
-                                                class="form-select">
+                                        <select id="mutamer-sex" class="form-select">
                                             <option value="">Select</option>
                                             <option value="M">Male</option>
                                             <option value="F">Female</option>
@@ -510,6 +477,72 @@
                                                id="mutamer-personal-number"
                                                class="form-control"
                                                maxlength="20">
+                                    </div>
+                                </div>
+
+                                <!-- Passport Image -->
+                                <div class="card border-secondary mb-3">
+                                    <div class="card-body">
+
+                                        <h6 class="card-title mb-3">
+                                            <i class="bi bi-image me-1"
+                                               aria-hidden="true"></i>
+                                            Passport Image
+                                        </h6>
+
+                                        <!-- Current Image -->
+                                        <div id="mutamer-current-image-container"
+                                             class="mb-3 d-none">
+
+                                            <label class="form-label">
+                                                Current Passport Image
+                                            </label>
+
+                                            <div>
+                                                <img id="mutamer-current-image"
+                                                     src=""
+                                                     alt="Current passport"
+                                                     class="img-thumbnail passport-preview">
+                                            </div>
+                                        </div>
+
+                                        <!-- New Image Preview -->
+                                        <div id="mutamer-image-preview-container"
+                                             class="mb-3 d-none">
+
+                                            <label class="form-label">
+                                                New Image Preview
+                                            </label>
+
+                                            <div>
+                                                <img id="mutamer-image-preview"
+                                                     src=""
+                                                     alt="Selected passport preview"
+                                                     class="img-thumbnail passport-preview">
+                                            </div>
+                                        </div>
+
+                                        <label for="mutamer-passport-image"
+                                               class="form-label">
+                                            Select Passport Image
+                                        </label>
+
+                                        <input type="file"
+                                               id="mutamer-passport-image"
+                                               class="form-control"
+                                               accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+
+                                        <small class="text-muted">
+                                            JPG or PNG. Maximum size: 2MB.
+                                            Minimum dimensions: 300 × 200 pixels.
+                                            Leave empty to keep the current image.
+                                        </small>
+
+                                        <div id="mutamer-image-error"
+                                             class="text-danger small mt-2 d-none"
+                                             role="alert">
+                                        </div>
+
                                     </div>
                                 </div>
 
@@ -562,6 +595,12 @@
     #mutamer-mrz-success {
         font-size: 0.85rem;
         font-weight: 600;
+    }
+
+    .passport-preview {
+        max-width: 250px;
+        max-height: 180px;
+        object-fit: contain;
     }
 </style>
 
