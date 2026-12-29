@@ -1,6 +1,8 @@
+
 // Store chart instances to prevent duplicate charts
 let groupsChart = null;
 let passportsChart = null;
+let nationalityChart = null;
 
 
 // Load dashboard statistics from the API
@@ -9,7 +11,7 @@ async function loadDashboard() {
 }
 
 
-// Update the four statistics cards
+// Update the six statistics cards
 function updateDashboardCards(data) {
     document.getElementById("total-groups").textContent =
         data.total_groups ?? 0;
@@ -22,6 +24,12 @@ function updateDashboardCards(data) {
 
     document.getElementById("missing-passports").textContent =
         data.missing_passports ?? 0;
+
+    document.getElementById("expiring-passports").textContent =
+        data.expiring_passports ?? 0;
+
+    document.getElementById("expired-passports").textContent =
+        data.expired_passports ?? 0;
 }
 
 
@@ -107,6 +115,48 @@ function renderPassportsChart(data) {
 }
 
 
+// Render mutamers by nationality chart
+function renderNationalityChart(data) {
+    const canvas = document.getElementById("nationality-chart");
+
+    if (!canvas || typeof Chart === "undefined") return;
+
+    if (nationalityChart) {
+        nationalityChart.destroy();
+    }
+
+    const nationalityData = data.mutamers_by_nationality || [];
+
+    nationalityChart = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: nationalityData.map(item => item.name),
+            datasets: [{
+                data: nationalityData.map(item => item.count),
+                backgroundColor: [
+                    "#0d6efd",
+                    "#198754",
+                    "#ffc107",
+                    "#dc3545",
+                    "#6f42c1",
+                    "#6c757d"
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom"
+                }
+            }
+        }
+    });
+}
+
+
 // Render groups that need attention
 function renderAttentionGroups(groups) {
     const loading = document.getElementById("attention-loading");
@@ -130,23 +180,55 @@ function renderAttentionGroups(groups) {
     groups.forEach(group => {
         const row = document.createElement("tr");
 
+        // Group name
         const nameCell = document.createElement("td");
-        nameCell.textContent = group.name;
+        nameCell.textContent = group.name || "-";
 
+        // Departure date
         const dateCell = document.createElement("td");
-        dateCell.textContent = group.departure_date;
+        dateCell.textContent = group.departure_date || "-";
 
+        // Missing passports count
         const missingCell = document.createElement("td");
+        const missingBadge = document.createElement("span");
 
-        const badge = document.createElement("span");
-        badge.className = "badge bg-danger";
-        badge.textContent = group.missing_passports_count;
+        missingBadge.className = "badge bg-danger";
+        missingBadge.textContent = group.missing_passports_count ?? 0;
 
-        missingCell.appendChild(badge);
+        missingCell.appendChild(missingBadge);
+
+        // Passport expiry issues count
+        const expiryCell = document.createElement("td");
+        const expiryBadge = document.createElement("span");
+
+        expiryBadge.className = "badge bg-warning text-dark";
+        expiryBadge.textContent = group.expiry_issue_count ?? 0;
+
+        expiryCell.appendChild(expiryBadge);
+
+        // Names of mutamers whose passports do not meet
+        // the six-month validity requirement
+        const mutamersCell = document.createElement("td");
+
+        const expiryMutamers = group.expiry_issue_mutamers || [];
+
+        if (expiryMutamers.length > 0) {
+            const names = expiryMutamers
+                .map(mutamer => mutamer.full_name)
+                .filter(Boolean);
+
+            mutamersCell.textContent = names.length > 0
+                ? names.join(", ")
+                : "-";
+        } else {
+            mutamersCell.textContent = "-";
+        }
 
         row.appendChild(nameCell);
         row.appendChild(dateCell);
         row.appendChild(missingCell);
+        row.appendChild(expiryCell);
+        row.appendChild(mutamersCell);
 
         tableBody.appendChild(row);
     });
@@ -161,6 +243,7 @@ async function initDashboard() {
         updateDashboardCards(data);
         renderGroupsChart(data);
         renderPassportsChart(data);
+        renderNationalityChart(data);
         renderAttentionGroups(data.attention_groups);
 
     } catch (error) {
@@ -183,6 +266,7 @@ async function initDashboard() {
 document.addEventListener("userAuthenticated", () => {
     initDashboard();
 });
+
 
 // Mobile sidebar toggle
 document.addEventListener("DOMContentLoaded", function () {

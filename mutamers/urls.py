@@ -20,4 +20,15 @@ urlpatterns = [
     name="delete-passport-image",),
     path("auth/me/", views.current_user, name="current-user"),
     path("dashboard/", views.dashboard_stats, name="dashboard-stats"),
+    path( "mutamers/parse-mrz/",
+    views.parse_mrz_api,
+    name="parse-mrz",),
+     path(
+    "groups/<int:pk>/import-mrz/",
+    views.import_mrz,
+    name="group-import-mrz",),
+    path("mutamers/nationalities/",
+    views.mutamer_nationalities,
+    name="mutamer-nationalities",
+),
 ]

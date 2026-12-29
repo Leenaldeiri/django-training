@@ -38,10 +38,52 @@ class UmrahGroup(models.Model):
 
 
 class Mutamer(models.Model):
+    SEX_CHOICES = [
+        ("M", "Male"),
+        ("F", "Female"),
+        ("X", "Not specified"),
+    ]
+
+    # Existing fields
     full_name = models.CharField(max_length=150)
     passport_number = models.CharField(max_length=50, unique=True)
     nationality = models.CharField(max_length=100)
     date_of_birth = models.DateField()
+
+    # New passport fields from MRZ
+    surname = models.CharField(
+        max_length=100,
+        blank=True,
+    )
+    given_names = models.CharField(
+        max_length=150,
+        blank=True,
+    )
+    sex = models.CharField(
+        max_length=1,
+        choices=SEX_CHOICES,
+        blank=True,
+    )
+    issuing_country = models.CharField(
+        max_length=3,
+        blank=True,
+    )
+    passport_expiry_date = models.DateField(
+        blank=True,
+        null=True,
+    )
+    personal_number = models.CharField(
+        max_length=14,
+        blank=True,
+    )
+    mrz_line1 = models.CharField(
+        max_length=44,
+        blank=True,
+    )
+    mrz_line2 = models.CharField(
+        max_length=44,
+        blank=True,
+    )
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -69,3 +111,4 @@ class Mutamer(models.Model):
 
     def __str__(self):
         return f"{self.full_name} ({self.passport_number})"
+

@@ -23,6 +23,11 @@ async function getMutamers(params = {}) {
         queryParams.set("nationality", params.nationality);
     }
 
+    // Passport expiry filter - Task 14 Part 8
+    if (params.expiry) {
+        queryParams.set("expiry", params.expiry);
+    }
+
     if (params.group) {
         queryParams.set("group", params.group);
     }
@@ -37,6 +42,12 @@ async function getMutamers(params = {}) {
 }
 
 
+// Get available nationalities for the current user
+async function getMutamerNationalities() {
+    return await apiRequest("mutamers/nationalities/");
+}
+
+
 // Get one Mutamer
 async function getMutamer(mutamerId) {
     return await apiRequest(`mutamers/${mutamerId}/`);
@@ -48,6 +59,18 @@ async function createMutamer(mutamerData) {
     return await apiRequest("mutamers/", {
         method: "POST",
         body: JSON.stringify(mutamerData),
+    });
+}
+
+
+// Parse passport MRZ lines
+async function parseMutamerMRZ(line1, line2) {
+    return await apiRequest("mutamers/parse-mrz/", {
+        method: "POST",
+        body: JSON.stringify({
+            line1: line1,
+            line2: line2,
+        }),
     });
 }
 
@@ -67,6 +90,23 @@ async function patchMutamer(mutamerId, mutamerData) {
         method: "PATCH",
         body: JSON.stringify(mutamerData),
     });
+}
+
+
+// Update an existing Mutamer using MRZ data
+async function updateExistingMutamerFromMRZ(existingMutamer, mrzData) {
+    if (!existingMutamer || !existingMutamer.id) {
+        throw new Error("Existing Mutamer information is missing.");
+    }
+
+    const {
+        existing_mutamer,
+        is_expired,
+        expiry_message,
+        ...mutamerData
+    } = mrzData;
+
+    return await patchMutamer(existingMutamer.id, mutamerData);
 }
 
 

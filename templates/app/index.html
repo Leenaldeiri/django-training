@@ -105,7 +105,7 @@
             <!-- Statistics Cards -->
             <div class="row g-3 mb-4">
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-2">
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -119,7 +119,7 @@
                     </div>
                 </div>
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-2">
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -133,7 +133,7 @@
                     </div>
                 </div>
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-2">
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -147,7 +147,7 @@
                     </div>
                 </div>
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-2">
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
@@ -161,12 +161,50 @@
                     </div>
                 </div>
 
+                <!-- Expiring Soon Card -->
+                <div class="col-12 col-sm-6 col-xl-2">
+                    <a href="/app/mutamers/?expiry=soon"
+                       class="text-decoration-none">
+                        <div class="card shadow-sm h-100 border-warning">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <p class="text-muted mb-1">Expiring Soon</p>
+                                        <h3 id="expiring-passports"
+                                            class="mb-0 text-warning">0</h3>
+                                    </div>
+                                    <i class="bi bi-clock-history fs-1 text-warning"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Expired Card -->
+                <div class="col-12 col-sm-6 col-xl-2">
+                    <a href="/app/mutamers/?expiry=expired"
+                       class="text-decoration-none">
+                        <div class="card shadow-sm h-100 border-danger">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <p class="text-muted mb-1">Expired</p>
+                                        <h3 id="expired-passports"
+                                            class="mb-0 text-danger">0</h3>
+                                    </div>
+                                    <i class="bi bi-exclamation-octagon fs-1 text-danger"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
             </div>
 
             <!-- Charts -->
             <div class="row g-3 mb-4">
 
-                <div class="col-12 col-lg-6">
+                <div class="col-12 col-lg-4">
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <h5 class="card-title mb-3">Groups by Status</h5>
@@ -177,12 +215,23 @@
                     </div>
                 </div>
 
-                <div class="col-12 col-lg-6">
+                <div class="col-12 col-lg-4">
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <h5 class="card-title mb-3">Passport Status</h5>
                             <div style="height: 280px;">
                                 <canvas id="passport-status-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3">Mutamers by Nationality</h5>
+                            <div style="height: 280px;">
+                                <canvas id="nationality-chart"></canvas>
                             </div>
                         </div>
                     </div>
@@ -215,8 +264,11 @@
                                     <th>Group Name</th>
                                     <th>Departure Date</th>
                                     <th>Missing Passports</th>
+                                    <th>Expiry Issues</th>
+                                    <th>Mutamers with Expiry Issues</th>
                                 </tr>
                             </thead>
+
                             <tbody id="attention-groups-body">
                             </tbody>
                         </table>
