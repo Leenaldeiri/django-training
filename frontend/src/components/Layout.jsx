@@ -1,42 +1,89 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { logoutUser } from "../auth";
 
 function Layout() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem("mini-masar-theme") === "dark"
+  );
+
+  useEffect(() => {
+    const theme = darkMode ? "dark" : "light";
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    localStorage.setItem("mini-masar-theme", theme);
+  }, [darkMode]);
 
   async function handleLogout() {
-    await logoutUser();
-    navigate("/login");
+    try {
+      await logoutUser();
+    } finally {
+      navigate("/login");
+    }
   }
 
-  return (
-    <div className="d-flex min-vh-100">
-      {/* Sidebar */}
-      <aside className="bg-dark text-white p-3" style={{ width: "240px" }}>
-        <h4 className="mb-4">Mini-Masar</h4>
+  const pageTitle = location.pathname.startsWith("/groups/")
+    ? "Group Details"
+    : location.pathname === "/groups"
+      ? "Groups"
+      : "Dashboard";
 
-        <nav className="nav flex-column gap-2">
-          <NavLink to="/dashboard" className="nav-link text-white">
+  return (
+    <div className="app-layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <h4>Mini-Masar</h4>
+        </div>
+
+        <nav className="sidebar-nav">
+          <NavLink
+            to="/dashboard"
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? "active" : ""}`
+            }
+          >
             Dashboard
           </NavLink>
 
-          <NavLink to="/groups" className="nav-link text-white">
+          <NavLink
+            to="/groups"
+            end
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? "active" : ""}`
+            }
+          >
             Groups
           </NavLink>
         </nav>
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-grow-1">
-        <header className="navbar bg-light border-bottom px-4">
-          <span className="navbar-brand">Dashboard</span>
+      <div className="app-main">
+        <header className="app-topbar">
+          <h5>{pageTitle}</h5>
 
-          <button className="btn btn-outline-danger" onClick={handleLogout}>
-            Logout
-          </button>
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm"
+              onClick={() => setDarkMode((current) => !current)}
+            >
+              {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm"
+              onClick={handleLogout}
+            >
+              Logout
+            </button>
+          </div>
         </header>
 
-        <main className="container-fluid p-4">
+        <main className="dashboard-content">
           <Outlet />
         </main>
       </div>

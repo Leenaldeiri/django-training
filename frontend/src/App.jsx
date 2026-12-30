@@ -1,15 +1,11 @@
+
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Groups from "./pages/Groups";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
-
-function Dashboard() {
-  return <h2>Dashboard</h2>;
-}
-
-function Groups() {
-  return <h2>Groups</h2>;
-}
+import GroupDetails from "./pages/GroupDetails";
 
 function App() {
   return (
@@ -21,6 +17,7 @@ function App() {
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/groups" element={<Groups />} />
+            <Route path="/groups/:id" element={<GroupDetails />} />
           </Route>
         </Route>
 
