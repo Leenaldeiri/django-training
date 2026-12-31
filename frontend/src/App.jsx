@@ -1,11 +1,12 @@
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
+import Dashboard from "./pages/Dashboard.jsx";
 import Groups from "./pages/Groups";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import GroupDetails from "./pages/GroupDetails";
+import Mutamers from "./pages/Mutamers";
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/groups/:id" element={<GroupDetails />} />
+            <Route path="/mutamers" element={<Mutamers />} />
           </Route>
         </Route>
 

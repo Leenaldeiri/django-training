@@ -29,7 +29,9 @@ function Layout() {
     ? "Group Details"
     : location.pathname === "/groups"
       ? "Groups"
-      : "Dashboard";
+      : location.pathname.startsWith("/mutamers")
+        ? "Mutamers"
+        : "Dashboard";
 
   return (
     <div className="app-layout">
@@ -41,6 +43,7 @@ function Layout() {
         <nav className="sidebar-nav">
           <NavLink
             to="/dashboard"
+            end
             className={({ isActive }) =>
               `sidebar-link ${isActive ? "active" : ""}`
             }
@@ -56,6 +59,16 @@ function Layout() {
             }
           >
             Groups
+          </NavLink>
+
+          <NavLink
+            to="/mutamers"
+            end
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? "active" : ""}`
+            }
+          >
+            Mutamers
           </NavLink>
         </nav>
       </aside>

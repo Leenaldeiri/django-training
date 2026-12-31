@@ -186,3 +186,17 @@ Running `docker compose down -v` removes the named volumes and deletes their sto
 ## Notes
 
 This project was developed for educational and internship training purposes.
+
+
+
+
+##---------------------------------------------------------------------
+
+
+### Development Configuration
+
+Set `DEBUG=True` in your `.env` file when running the project in the development environment.
+
+This allows Django's development server to serve uploaded media files, including passport images.
+
+**Note:** `DEBUG=True` is intended for development only and should be set to `False` in production.

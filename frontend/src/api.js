@@ -30,19 +30,29 @@ export async function apiRequest(endpoint, options = {}) {
       window.dispatchEvent(new Event("unauthorized"));
     }
 
-    throw new Error(
+    const error = new Error(
       endpoint === "auth/login/"
         ? "Invalid username or password."
         : "Session expired. Please login again."
     );
+
+    error.data = data;
+    throw error;
   }
 
   if (response.status === 429) {
-    throw new Error("Too many requests. Please try again later.");
+    const error = new Error("Too many requests. Please try again later.");
+    error.data = data;
+    throw error;
   }
 
   if (!response.ok) {
-    throw new Error(data.detail || data.error || "Something went wrong.");
+    const error = new Error(
+      data.detail || data.error || "Something went wrong."
+    );
+
+    error.data = data;
+    throw error;
   }
 
   return data;
